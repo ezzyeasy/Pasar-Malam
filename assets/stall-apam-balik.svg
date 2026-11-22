@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 84" width="320" height="336" shape-rendering="crispEdges">
+  <!-- Drop Shadow -->
+  <rect x="6" y="8" width="68" height="72" fill="#090a0f" fill-opacity="0.55"/>
+
+  <!-- Wooden Counter -->
+  <rect x="12" y="42" width="52" height="34" fill="#451a03"/>
+  <rect x="14" y="44" width="48" height="30" fill="#78350f"/>
+
+  <!-- Apam Balik Vendor -->
+  <rect x="20" y="47" width="8" height="8" fill="#1c1917"/>
+  <rect x="19" y="55" width="10" height="10" fill="#d97706"/>
+
+  <!-- Cast Iron Apam Balik Pans (2 Golden Pancakes) -->
+  <rect x="35" y="48" width="12" height="12" fill="#1e293b"/>
+  <rect x="37" y="50" width="8" height="8" fill="#facc15"/>
+  <rect x="39" y="52" width="4" height="4" fill="#ca8a04"/>
+
+  <rect x="49" y="48" width="12" height="12" fill="#1e293b"/>
+  <rect x="51" y="50" width="8" height="8" fill="#eab308"/>
+  <rect x="53" y="52" width="4" height="4" fill="#a16207"/>
+
+  <!-- Topping Bowls: Crushed Peanuts, Sweet Corn, Chocolate & Condensed Milk -->
+  <rect x="16" y="64" width="8" height="7" fill="#e2e8f0"/>
+  <rect x="17" y="65" width="6" height="5" fill="#92400e"/>
+  <rect x="26" y="64" width="8" height="7" fill="#e2e8f0"/>
+  <rect x="27" y="65" width="6" height="5" fill="#fde047"/>
+  <rect x="36" y="64" width="8" height="7" fill="#e2e8f0"/>
+  <rect x="37" y="65" width="6" height="5" fill="#451a03"/>
+  <rect x="46" y="64" width="14" height="7" fill="#fbbf24"/>
+  <rect x="48" y="66" width="10" height="3" fill="#fef3c7"/>
+
+  <!-- Golden Yellow Pasar Malam Canopy -->
+  <rect x="8" y="6" width="56" height="40" fill="#854d0e"/>
+  <rect x="10" y="8" width="14" height="36" fill="#ca8a04"/>
+  <rect x="10" y="8" width="52" height="14" fill="#eab308"/>
+  <rect x="48" y="8" width="14" height="36" fill="#a16207"/>
+  <rect x="10" y="32" width="52" height="12" fill="#b45309"/>
+  <rect x="33" y="22" width="6" height="4" fill="#fef08a"/>
+  <rect x="10" y="44" width="52" height="3" fill="#854d0e"/>
+
+  <!-- Hanging Bulb -->
+  <rect x="35" y="46" width="3" height="3" fill="#fef08a"/>
+</svg>

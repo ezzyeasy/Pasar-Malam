@@ -11,15 +11,816 @@ document.addEventListener('DOMContentLoaded', () => {
     const bagBtn = document.getElementById('bag-btn');
     const infoBtn = document.getElementById('info-btn');
     const modalBackdrop = document.getElementById('modal-backdrop');
+    const modalCard = document.getElementById('modal-card');
     const modalBody = document.getElementById('modal-body');
     const modalClose = document.getElementById('modal-close');
     const sections = document.querySelectorAll('.road-section');
 
-    // Player Wallet & Tapau Bag State
-    let walletRM = 50;
-    const bagItems = [
-        { title: 'Apam Balik Crispy (Starter)', price: 5, category: 'Street Food' }
+    // Price Comparison (2016 vs 2026) DOM refs
+    const comparisonModeBadge = document.getElementById('comparison-mode-badge');
+    const comparePastTotal = document.getElementById('compare-past-total');
+    const compareNowTotal = document.getElementById('compare-now-total');
+    const comparePastNote = document.getElementById('compare-past-note');
+    const comparePastBar = document.getElementById('compare-past-bar');
+    const compareNowBar = document.getElementById('compare-now-bar');
+    const comparePastBalance = document.getElementById('compare-past-balance');
+    const compareNowBalance = document.getElementById('compare-now-balance');
+    const savingsBanner = document.getElementById('savings-banner');
+    const breakdownHint = document.getElementById('breakdown-hint');
+    const comparisonTableBody = document.getElementById('comparison-table-body');
+    const openReceiptFromCompare = document.getElementById('open-receipt-from-compare');
+
+    // Top Floating Controls (Ambience Sound + 4-Language Switcher)
+    const ambientSoundBtn = document.getElementById('ambient-sound-btn');
+    const soundLabelEl = document.getElementById('sound-label');
+    const langSwitcher = document.getElementById('lang-switcher');
+    const langToggleBtn = document.getElementById('lang-toggle-btn');
+    const langMenu = document.getElementById('lang-menu');
+    const langCurrentFlag = document.getElementById('lang-current-flag');
+    const langCurrentLabel = document.getElementById('lang-current-label');
+    const heroFairyWrap = document.getElementById('hero-fairy-wrap');
+
+    // ==========================================
+    // 0A. LANGUAGE STATE & I18N HELPERS
+    // ==========================================
+    const I18N = window.PASAR_I18N;
+    let currentLang = localStorage.getItem('pasarMalamLang') || 'original';
+    if (!I18N || !I18N.ui[currentLang]) currentLang = 'original';
+    let currentZoneNum = 1;
+    let minutes = 30;
+    let ambienceEngine = null;
+
+    function getUI() {
+        return I18N.ui[currentLang] || I18N.ui.original;
+    }
+
+    function getLocalizedStall(stall) {
+        if (currentLang === 'original') {
+            return {
+                name: stall.name,
+                category: stall.category,
+                unit: stall.unit,
+                photoCaption: stall.photoCaption,
+                desc: stall.desc,
+                options: stall.options
+            };
+        }
+        const tr = I18N.stalls[stall.id]?.[currentLang];
+        if (!tr) {
+            return {
+                name: stall.name,
+                category: stall.category,
+                unit: stall.unit,
+                photoCaption: stall.photoCaption,
+                desc: stall.desc,
+                options: stall.options
+            };
+        }
+        return {
+            name: tr.name,
+            category: tr.category,
+            unit: tr.unit,
+            photoCaption: tr.photoCaption,
+            desc: tr.desc,
+            options: stall.options.map((opt, idx) => ({
+                label: tr.options[idx] || opt.label,
+                price: opt.price
+            }))
+        };
+    }
+
+    function getLocalizedItem(item) {
+        const stall = STALLS.find((s) => s.id === item.stallId);
+        if (!stall) return item;
+        const loc = getLocalizedStall(stall);
+        const optIdx = typeof item.optionIndex === 'number' ? item.optionIndex : 0;
+        const locOpt = loc.options[optIdx] || { label: item.flavor, price: item.unitPrice };
+        return {
+            ...item,
+            stallName: loc.name,
+            flavor: locOpt.label,
+            unit: loc.unit
+        };
+    }
+
+    function updateClockText() {
+        const ui = getUI();
+        const padded = minutes < 10 ? `0${minutes}` : minutes;
+        hudTime.textContent = `${ui.dayName} | 19:${padded}`;
+    }
+
+    function updateZoneText(zoneNum) {
+        currentZoneNum = zoneNum;
+        const ui = getUI();
+        const zoneMap = { 1: ui.zone1, 2: ui.zone2, 3: ui.zone3 };
+        const text = zoneMap[zoneNum] || ui.zone1;
+        if (hudZone.textContent !== text) {
+            hudZone.textContent = text;
+        }
+        if (ambienceEngine) {
+            ambienceEngine.setZone(zoneNum);
+        }
+    }
+
+    // ==========================================
+    // 0. HELPERS & CATALOG (26 SINGLE-ITEM STALLS)
+    // ==========================================
+    const wm = (file) =>
+        `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}?width=640`;
+
+    function roundMoney(num) {
+        return Math.round(num * 100) / 100;
+    }
+
+    function formatRM(amount, alwaysDecimals = false) {
+        const val = roundMoney(amount);
+        if (!alwaysDecimals && Number.isInteger(val)) {
+            return `RM${val}`;
+        }
+        return `RM${val.toFixed(2)}`;
+    }
+
+    function formatPriceNumber(amount) {
+        return roundMoney(amount).toFixed(2);
+    }
+
+    // Strict 1 Stall = 1 Signature Item (with multiple authentic flavors/options + unit & quantity support)
+    const STALLS = [
+        // ================= ZONE 1: STREET FOOD & AIR BALANG (10 Stalls) =================
+        {
+            id: 'satay-kajang',
+            zone: 1,
+            side: 'left',
+            name: 'Satay Kajang',
+            emoji: '🍢',
+            category: 'Street Food • Grill',
+            svg: 'assets/stall-satay.svg',
+            smoke: { x: '72%', y: '60%' },
+            photo: wm('Sate_ayam.jpg'),
+            photoCaption: 'Satay Kajang arang dengan kuah kacang',
+            desc: 'Marinated skewers grilled over glowing coconut-shell charcoal and fanned by hand. Sold per stick (cucuk) with rich kuah kacang, cucumber & onions.',
+            unit: 'cucuk',
+            defaultQty: 5,
+            quickQtys: [5, 10, 15, 20],
+            options: [
+                { label: 'Satay Ayam', price: 1.50 },
+                { label: 'Satay Daging', price: 1.80 },
+                { label: 'Satay Kambing', price: 2.50 },
+                { label: 'Satay Perut', price: 1.60 }
+            ]
+        },
+        {
+            id: 'air-balang',
+            zone: 1,
+            side: 'right',
+            name: 'Air Balang',
+            emoji: '🥤',
+            category: 'Pasar Malam Drinks',
+            svg: 'assets/stall-air-balang.svg',
+            photo: wm('Bandung_Drinks.jpg'),
+            photoCaption: 'Air Balang ikat tepi sejuk berais',
+            desc: 'Towering acrylic drink tanks brimming with ice-cold Malaysian favourites, ladled fresh into iconic ikat tepi plastic bags.',
+            unit: 'ikat tepi',
+            defaultQty: 1,
+            quickQtys: [1, 2, 3, 5],
+            options: [
+                { label: 'Sirap Bandung Cincau', price: 4.00 },
+                { label: 'Air Jagung Klebang', price: 4.00 },
+                { label: 'Air Katira Pandan', price: 5.00 },
+                { label: 'Air Mangga Susu', price: 5.00 },
+                { label: 'Air Mata Kucing', price: 4.00 }
+            ]
+        },
+        {
+            id: 'apam-balik',
+            zone: 1,
+            side: 'left',
+            name: 'Apam Balik',
+            emoji: '🥞',
+            category: 'Street Food • Kuih',
+            svg: 'assets/stall-apam-balik.svg',
+            smoke: { x: '58%', y: '56%' },
+            photo: wm('Apam_Balik.jpg'),
+            photoCaption: 'Apam Balik panas berinti kacang & jagung',
+            desc: 'Crispy-edged golden turnover pancake cooked on heavy cast-iron pans and generously loaded with your choice of classic or modern toppings.',
+            unit: 'keping',
+            defaultQty: 1,
+            quickQtys: [1, 2, 3, 5],
+            options: [
+                { label: 'Klasik Kacang & Jagung', price: 5.00 },
+                { label: 'Apam Balik Cheese', price: 7.00 },
+                { label: 'Coklat Rice & Kacang', price: 6.00 },
+                { label: 'Nestum & Susu Pekat', price: 6.00 },
+                { label: 'Crispy Nipis', price: 5.00 }
+            ]
+        },
+        {
+            id: 'burger-ramly',
+            zone: 1,
+            side: 'right',
+            name: 'Burger Ramly',
+            emoji: '🍔',
+            category: 'Street Food • Griddle',
+            svg: 'assets/stall-ramly.svg',
+            smoke: { x: '36%', y: '58%' },
+            photo: wm('RamlyBeefBurger.jpg'),
+            photoCaption: 'Burger Ramly Special balut telur',
+            desc: 'Sizzling roadside Ramly patty seasoned with Maggi seasoning, Worcestershire sauce, black pepper gravy, chili mayo & shredded cabbage.',
+            unit: 'biji',
+            defaultQty: 1,
+            quickQtys: [1, 2, 3, 4],
+            options: [
+                { label: 'Daging Biasa', price: 5.00 },
+                { label: 'Daging Special (Telur)', price: 7.00 },
+                { label: 'Ayam Special (Telur)', price: 7.00 },
+                { label: 'Double Cheese Special', price: 10.00 },
+                { label: 'Oblong Daging Blackpepper', price: 9.00 }
+            ]
+        },
+        {
+            id: 'keropok-lekor',
+            zone: 1,
+            side: 'left',
+            name: 'Keropok Lekor',
+            emoji: '🍤',
+            category: 'Street Food • Terengganu',
+            svg: 'assets/stall-ramly.svg',
+            smoke: { x: '68%', y: '58%' },
+            photo: wm('Keropok_lekor_in_Terengganu,_Malaysia.jpg'),
+            photoCaption: 'Keropok Lekor Terengganu rangup panas',
+            desc: 'Authentic Terengganu fish-paste sticks fried piping hot until crispy outside and chewy inside, served with sweet-spicy sos pencicah.',
+            unit: 'pek',
+            defaultQty: 1,
+            quickQtys: [1, 2, 3, 5],
+            options: [
+                { label: 'Lekor Goreng Crispy', price: 5.00 },
+                { label: 'Lekor Rebus Lembut', price: 5.00 },
+                { label: 'Lekor Cheese Leleh', price: 7.00 },
+                { label: 'Lekor Losong Mini', price: 6.00 }
+            ]
+        },
+        {
+            id: 'ayam-percik',
+            zone: 1,
+            side: 'right',
+            name: 'Ayam Percik',
+            emoji: '🍗',
+            category: 'Street Food • Grill',
+            svg: 'assets/stall-satay.svg',
+            smoke: { x: '64%', y: '60%' },
+            photo: wm('Ayam_Percik.jpg'),
+            photoCaption: 'Ayam Percik bakar berkuah santan berempah',
+            desc: 'Smoky charcoal-roasted chicken basted repeatedly in rich spiced coconut milk gravy until caramelized at the edges.',
+            unit: 'ketul',
+            defaultQty: 1,
+            quickQtys: [1, 2, 3, 4],
+            options: [
+                { label: 'Percik Merah Pedas Manis', price: 8.00 },
+                { label: 'Percik Kelantan Kuah Putih', price: 8.00 },
+                { label: 'Kepak Ayam Madu', price: 4.00 },
+                { label: 'Peha Ayam Percik Besar', price: 9.00 }
+            ]
+        },
+        {
+            id: 'char-kuey-teow',
+            zone: 1,
+            side: 'left',
+            name: 'Char Kuey Teow',
+            emoji: '🍜',
+            category: 'Street Food • Wok',
+            svg: 'assets/stall-apam-balik.svg',
+            smoke: { x: '52%', y: '55%' },
+            photo: wm('Charkwayteow.JPG'),
+            photoCaption: 'Char Kuey Teow wok berapi dengan udang & kerang',
+            desc: 'Flat rice noodles flash-fried over roaring wok flame with prawns, cockles, chives, bean sprouts, and smoky soy-chili gravy.',
+            unit: 'bungkus',
+            defaultQty: 1,
+            quickQtys: [1, 2, 3],
+            options: [
+                { label: 'Biasa Udang', price: 7.00 },
+                { label: 'Special Telur Mata', price: 8.00 },
+                { label: 'Kerang Extra Padu', price: 9.00 },
+                { label: 'Basah Berkuah', price: 8.00 }
+            ]
+        },
+        {
+            id: 'murtabak',
+            zone: 1,
+            side: 'right',
+            name: 'Murtabak',
+            emoji: '🥙',
+            category: 'Street Food • Griddle',
+            svg: 'assets/stall-ramly.svg',
+            smoke: { x: '44%', y: '56%' },
+            photo: wm('Murtabak_Raja_Kelantan.jpg'),
+            photoCaption: 'Murtabak panas dengan bawang jeruk merah',
+            desc: 'Flaky hand-flipped roti folded around spiced minced meat, eggs, and onions, served hot with tangy pickled pink onions and curry.',
+            unit: 'keping',
+            defaultQty: 1,
+            quickQtys: [1, 2, 3],
+            options: [
+                { label: 'Murtabak Ayam', price: 7.00 },
+                { label: 'Murtabak Daging', price: 8.00 },
+                { label: 'Murtabak Cheese Tarik', price: 10.00 },
+                { label: 'Murtabak Sardin', price: 7.00 }
+            ]
+        },
+        {
+            id: 'putu-piring',
+            zone: 1,
+            side: 'left',
+            name: 'Putu Piring',
+            emoji: '🍡',
+            category: 'Traditional Kuih',
+            svg: 'assets/stall-kuih.svg',
+            smoke: { x: '56%', y: '54%' },
+            photo: wm('Putu_Piring_Melaka_1.jpg'),
+            photoCaption: 'Putu Piring kukus berinti gula Melaka cair',
+            desc: 'Soft steamed rice-flour cakes filled with molten gula Melaka, served warm on banana leaf squares with salted grated coconut.',
+            unit: 'biji',
+            defaultQty: 5,
+            quickQtys: [3, 5, 8, 10],
+            options: [
+                { label: 'Gula Melaka Asli', price: 1.00 },
+                { label: 'Pandan Gula Melaka', price: 1.20 },
+                { label: 'Putu Piring Durian', price: 1.50 }
+            ]
+        },
+        {
+            id: 'cendol',
+            zone: 1,
+            side: 'right',
+            name: 'Cendol',
+            emoji: '🍧',
+            category: 'Malaysian Dessert',
+            svg: 'assets/stall-cendol.svg',
+            photo: wm('Chendol_in_a_bowl.JPG'),
+            photoCaption: 'Cendol santan segar & gula Melaka',
+            desc: 'Freshly shaved ice drenched in creamy santan, fragrant dark palm sugar syrup, and pandan green rice-flour jelly droplets.',
+            unit: 'mangkuk',
+            defaultQty: 1,
+            quickQtys: [1, 2, 3, 4],
+            options: [
+                { label: 'Cendol Biasa', price: 4.00 },
+                { label: 'Cendol Pulut', price: 5.00 },
+                { label: 'Cendol Kacang Merah', price: 5.00 },
+                { label: 'Cendol Durian', price: 9.00 }
+            ]
+        },
+
+        // ================= ZONE 2: FASHION, BATIK & LOCAL GOODS (8 Stalls) =================
+        {
+            id: 'batik-terengganu',
+            zone: 2,
+            side: 'left',
+            name: 'Batik Terengganu',
+            emoji: '👘',
+            category: 'Malaysian Textile',
+            svg: 'assets/stall-batik.svg',
+            photo: wm('Malaysian_Batik.jpg'),
+            photoCaption: 'Kain & pakaian Batik Malaysia bercorak flora',
+            desc: 'Vibrant hand-drawn and block-printed Malaysian Batik crafted with breezy cotton and floral motifs.',
+            unit: 'helai',
+            defaultQty: 1,
+            quickQtys: [1, 2, 3],
+            options: [
+                { label: 'Kain Batik Sarung', price: 18.00 },
+                { label: 'Kaftan Batik Kelawar', price: 20.00 },
+                { label: 'Kemeja Batik Floral', price: 25.00 }
+            ]
+        },
+        {
+            id: 'tudung-bawal',
+            zone: 2,
+            side: 'right',
+            name: 'Tudung Bawal',
+            emoji: '🧣',
+            category: 'Modest Fashion',
+            svg: 'assets/stall-kuih.svg',
+            photo: wm('Muslim_girl_in_a_white_tudung_-_20100718.jpg'),
+            photoCaption: 'Pelbagai pilihan Tudung Bawal & Shawl',
+            desc: 'Rows of pastel and jewel-toned scarves clipped neatly across pasar malam racks—easy to shape and breathable for Malaysian nights.',
+            unit: 'helai',
+            defaultQty: 1,
+            quickQtys: [1, 2, 3],
+            options: [
+                { label: 'Bawal Cotton Voile', price: 10.00 },
+                { label: 'Shawl Chiffon Pleated', price: 12.00 },
+                { label: 'Bawal Satin Silk', price: 15.00 },
+                { label: 'Tudung Sarung Express', price: 10.00 }
+            ]
+        },
+        {
+            id: 'kain-pelikat',
+            zone: 2,
+            side: 'left',
+            name: 'Kain Pelikat',
+            emoji: '🧵',
+            category: 'Traditional Wear',
+            svg: 'assets/stall-batik.svg',
+            photo: wm('Sarungan.jpg'),
+            photoCaption: 'Kain Pelikat tenun petak klasik',
+            desc: 'Soft woven checkered sarong loved in every Malaysian home for evening prayers, relaxing at home, or casual night-market strolls.',
+            unit: 'helai',
+            defaultQty: 1,
+            quickQtys: [1, 2, 3],
+            options: [
+                { label: 'Pelikat Petak Tradisi', price: 15.00 },
+                { label: 'Gajah Duduk Klasik', price: 18.00 },
+                { label: 'Mangga Gold Tenun', price: 20.00 }
+            ]
+        },
+        {
+            id: 'jersi-bola',
+            zone: 2,
+            side: 'right',
+            name: 'Jersi Bola',
+            emoji: '⚽',
+            category: 'Sportswear',
+            svg: 'assets/stall-bundle.svg',
+            photo: wm('MalaysiaNational.jpg'),
+            photoCaption: 'Jersi Harimau Malaya kuning hitam',
+            desc: 'Lightweight microfibre football jerseys hung bright under stall lamps—show off your Harimau Malaya pride on match night.',
+            unit: 'helai',
+            defaultQty: 1,
+            quickQtys: [1, 2, 3],
+            options: [
+                { label: 'Harimau Malaya Home (Kuning)', price: 20.00 },
+                { label: 'Harimau Malaya Away (Hitam)', price: 20.00 },
+                { label: 'Jersi Retro 90-an', price: 22.00 }
+            ]
+        },
+        {
+            id: 'bundle-vintage',
+            zone: 2,
+            side: 'left',
+            name: 'Bundle Vintage',
+            emoji: '👕',
+            category: 'Street Thrift',
+            svg: 'assets/stall-bundle.svg',
+            photo: wm('Clothing_racks_in_second_hand_shop,_Prague.jpg'),
+            photoCaption: 'Rak pakaian Bundle Vintage & thrift',
+            desc: 'Dig through tightly packed hangers of curated vintage graphic tees, 90s windbreakers, and rugged cargo pants at pasar malam bargains.',
+            unit: 'helai',
+            defaultQty: 1,
+            quickQtys: [1, 2, 3],
+            options: [
+                { label: 'Graphic Tee RM10', price: 10.00 },
+                { label: 'Seluar Cargo Vintage', price: 15.00 },
+                { label: 'Windbreaker 90s', price: 18.00 },
+                { label: 'Denim Jacket Classic', price: 25.00 }
+            ]
+        },
+        {
+            id: 'capal-kulit',
+            zone: 2,
+            side: 'right',
+            name: 'Capal Kulit',
+            emoji: '👞',
+            category: 'Traditional Footwear',
+            svg: 'assets/stall-footwear.svg',
+            photo: wm('Traditional_chappals_in_Bur_Dubai.jpg'),
+            photoCaption: 'Capal kulit buatan tangan klasik',
+            desc: 'Sturdy traditional leather capal sandals stitched for comfort—pairs effortlessly with Baju Melayu, kain pelikat, or everyday jeans.',
+            unit: 'pasang',
+            defaultQty: 1,
+            quickQtys: [1, 2],
+            options: [
+                { label: 'Capal Hitam Klasik', price: 22.00 },
+                { label: 'Capal Coklat Tradisi', price: 22.00 },
+                { label: 'Capal Sulam Raya', price: 28.00 }
+            ]
+        },
+        {
+            id: 'songkok-baldu',
+            zone: 2,
+            side: 'left',
+            name: 'Songkok Baldu',
+            emoji: '🎩',
+            category: 'Traditional Headwear',
+            svg: 'assets/stall-batik.svg',
+            photo: wm('Songkok_Recca.jpg'),
+            photoCaption: 'Songkok baldu hitam tradisi',
+            desc: 'Crisp black velvet songkok crafted neatly in assorted sizes, complete with breathable eyelets for Raya, weddings, and Friday prayers.',
+            unit: 'unit',
+            defaultQty: 1,
+            quickQtys: [1, 2],
+            options: [
+                { label: 'Songkok Baldu Biasa', price: 15.00 },
+                { label: 'Songkok Lipat Travel', price: 18.00 },
+                { label: 'Songkok Tinggi Mahkota', price: 22.00 }
+            ]
+        },
+        {
+            id: 'selipar-jepun',
+            zone: 2,
+            side: 'right',
+            name: 'Selipar Jepun',
+            emoji: '🩴',
+            category: 'Everyday Footwear',
+            svg: 'assets/stall-footwear.svg',
+            photo: wm('Havaianas.jpg'),
+            photoCaption: 'Selipar getah pasar malam berwarna-warni',
+            desc: 'Indestructible Malaysian rubber flip-flops stacked in rainbow towers—essential gear for rainy evenings and quick trips to the kedai.',
+            unit: 'pasang',
+            defaultQty: 1,
+            quickQtys: [1, 2, 3],
+            options: [
+                { label: 'Selipar Biru/Putih Klasik', price: 6.00 },
+                { label: 'Selipar Warna Neon', price: 8.00 },
+                { label: 'Selipar Tebal Anti-Licin', price: 10.00 }
+            ]
+        },
+
+        // ================= ZONE 3: FRUITS, GAMES & HERITAGE (8 Stalls) =================
+        {
+            id: 'durian',
+            zone: 3,
+            side: 'left',
+            name: 'Durian',
+            emoji: '🌳',
+            category: 'Tropical Fruit • Raja Buah',
+            svg: 'assets/stall-durian.svg',
+            photo: wm('Durian.jpg'),
+            photoCaption: 'Isi Durian emas berkrim segar dikopek',
+            desc: 'Freshly pried open on the spot with a heavy parang! Pick your favourite Malaysian durian cultivar packed fresh in takeaway containers.',
+            unit: 'bekas',
+            defaultQty: 1,
+            quickQtys: [1, 2, 3],
+            options: [
+                { label: 'Durian Kampung', price: 12.00 },
+                { label: 'D24 Sultan', price: 18.00 },
+                { label: 'Udang Merah', price: 20.00 },
+                { label: 'Musang King Pahang', price: 25.00 }
+            ]
+        },
+        {
+            id: 'rambutan',
+            zone: 3,
+            side: 'right',
+            name: 'Rambutan',
+            emoji: '🍒',
+            category: 'Tropical Fruit',
+            svg: 'assets/stall-cendol.svg',
+            photo: wm('Rambutan_fruit.jpg'),
+            photoCaption: 'Rambutan merah manis berikat segar',
+            desc: 'Juicy, hairy crimson bunches straight from local dusun orchards—sweet, crisp flesh that peels right off the seed.',
+            unit: 'ikat',
+            defaultQty: 1,
+            quickQtys: [1, 2, 3],
+            options: [
+                { label: 'Rambutan Anak Sekolah', price: 6.00 },
+                { label: 'Rambutan Gading Kuning', price: 7.00 },
+                { label: 'Rambutan Jarum Emas', price: 6.00 }
+            ]
+        },
+        {
+            id: 'tangkap-ikan',
+            zone: 3,
+            side: 'left',
+            name: 'Tangkap Ikan',
+            emoji: '🐠',
+            category: 'Pasar Malam Game',
+            svg: 'assets/stall-games.svg',
+            neon: true,
+            photo: wm('Goldfish_Scooping_金魚すくい_(169719613).jpeg'),
+            photoCaption: 'Permainan Tangkap Ikan dengan tangguk kertas',
+            desc: 'Classic childhood pasar malam challenge! Gently scoop darting colourful guppies and goldfish using fragile paper scoopers before they tear.',
+            unit: 'tangguk',
+            defaultQty: 2,
+            quickQtys: [1, 2, 3, 5],
+            options: [
+                { label: 'Tangguk Kertas Biasa', price: 2.00 },
+                { label: 'Tangguk Kertas Tebal', price: 3.00 },
+                { label: 'Set 3 Tangguk + Bekas', price: 8.00 }
+            ]
+        },
+        {
+            id: 'tikam-gelang',
+            zone: 3,
+            side: 'right',
+            name: 'Tikam Gelang',
+            emoji: '🎯',
+            category: 'Carnival Game',
+            svg: 'assets/stall-games.svg',
+            neon: true,
+            photo: wm("Canada's_Wonderland_ring_toss.jpg"),
+            photoCaption: 'Permainan baling gelang ke botol kaca',
+            desc: 'Step up to the neon-lit booth, aim carefully, and toss plastic rings onto rows of glass bottles to win plush toys and nostalgic snacks!',
+            unit: 'set',
+            defaultQty: 1,
+            quickQtys: [1, 2, 3],
+            options: [
+                { label: '5 Gelang Percubaan', price: 3.00 },
+                { label: '10 Gelang Standard', price: 5.00 },
+                { label: '25 Gelang Pro Pack', price: 10.00 }
+            ]
+        },
+        {
+            id: 'wau-bulan',
+            zone: 3,
+            side: 'left',
+            name: 'Wau Bulan',
+            emoji: '🪁',
+            category: 'Malaysian Heritage',
+            svg: 'assets/stall-malaysia-culture.svg',
+            photo: wm('Wau_bulan_Pasir_Gudang.JPG'),
+            photoCaption: 'Wau Bulan tradisional bercorak sobek',
+            desc: 'Iconic Kelantan crescent-moon kites adorned with intricate hand-cut floral paper patterns and split bamboo frames.',
+            unit: 'unit',
+            defaultQty: 1,
+            quickQtys: [1, 2],
+            options: [
+                { label: 'Wau Bulan Mini Hiasan', price: 10.00 },
+                { label: 'Wau Kucing Kelantan', price: 16.00 },
+                { label: 'Wau Bulan Standard Terbang', price: 18.00 }
+            ]
+        },
+        {
+            id: 'congkak',
+            zone: 3,
+            side: 'right',
+            name: 'Congkak',
+            emoji: '🪵',
+            category: 'Traditional Game',
+            svg: 'assets/stall-malaysia-culture.svg',
+            photo: wm('Malaysia_traditional_game,_Congkak.jpg'),
+            photoCaption: 'Papan Congkak tradisional bersama biji guli',
+            desc: 'Timeless Malaysian mancala strategy game played with glittering glass guli marbles—bring family game night home.',
+            unit: 'set',
+            defaultQty: 1,
+            quickQtys: [1, 2],
+            options: [
+                { label: 'Pek Guli Kaca (100 biji)', price: 4.00 },
+                { label: 'Congkak Plastik + Guli', price: 12.00 },
+                { label: 'Congkak Kayu Klasik', price: 28.00 }
+            ]
+        },
+        {
+            id: 'gasing-pangkah',
+            zone: 3,
+            side: 'left',
+            name: 'Gasing Pangkah',
+            emoji: '🌀',
+            category: 'Heritage Toy',
+            svg: 'assets/stall-malaysia-culture.svg',
+            photo: wm('Gasing.jpg'),
+            photoCaption: 'Gasing kayu tradisional Melayu',
+            desc: 'Traditional Malaysian wooden spinning tops wound tight with cotton string—spin it smoothly on the ground or challenge a friend.',
+            unit: 'unit',
+            defaultQty: 1,
+            quickQtys: [1, 2, 3],
+            options: [
+                { label: 'Gasing Kayu + Tali', price: 8.00 },
+                { label: 'Gasing Berpusing LED', price: 10.00 },
+                { label: 'Gasing Tradisi Warisan', price: 15.00 }
+            ]
+        },
+        {
+            id: 'mainan-led',
+            zone: 3,
+            side: 'right',
+            name: 'Mainan LED & Buih',
+            emoji: '✨',
+            category: 'Night Market Toys',
+            svg: 'assets/stall-games.svg',
+            neon: true,
+            photo: wm('Bubble_Trumpet_By_Tangent_Toys.jpg'),
+            photoCaption: 'Mainan buih sabun & berlampu pasar malam',
+            desc: 'Flashing LED slingshot helicopters spinning high into the dark night sky, rainbow bubble blasters, and glowing party wands.',
+            unit: 'unit',
+            defaultQty: 1,
+            quickQtys: [1, 2, 3],
+            options: [
+                { label: 'Helikopter Lastik LED', price: 5.00 },
+                { label: 'Belon Kartun Foil', price: 8.00 },
+                { label: 'Pedang Lampu Berkelip', price: 9.00 },
+                { label: 'Pistol Buih Sabun', price: 10.00 }
+            ]
+        }
     ];
+
+    // ==========================================
+    // 1. RENDER BLINKING PIXEL-ART LAMPS & 26 PACKED STALLS
+    // ==========================================
+    const LAMP_BULBS = [
+        { idx: 1, x: 15, y: 6, left: '9.4%', top: '31%' },
+        { idx: 2, x: 37, y: 8, left: '21.7%', top: '39%' },
+        { idx: 3, x: 63, y: 10, left: '36.1%', top: '46%' },
+        { idx: 4, x: 89, y: 11, left: '50.6%', top: '50%' },
+        { idx: 5, x: 115, y: 10, left: '65.0%', top: '46%' },
+        { idx: 6, x: 141, y: 8, left: '79.4%', top: '39%' },
+        { idx: 7, x: 163, y: 6, left: '91.7%', top: '31%' }
+    ];
+
+    function buildBlinkingLampMarkup() {
+        const glows = LAMP_BULBS.map(
+            (b) => `<span class="lamp-glow glow-${b.idx}" style="left: ${b.left}; top: ${b.top};"></span>`
+        ).join('');
+
+        const sockets = LAMP_BULBS.map(
+            (b) => `<rect x="${b.x}" y="${b.y - 2}" width="4" height="1"/><rect x="${b.x - 1}" y="${b.y - 1}" width="6" height="1"/>`
+        ).join('');
+
+        const bulbs = LAMP_BULBS.map(
+            (b) => `
+                <g class="pixel-bulb bulb-${b.idx}">
+                    <rect x="${b.x - 2}" y="${b.y}" width="8" height="6" fill="#f59e0b" fill-opacity="0.24"/>
+                    <rect x="${b.x - 1}" y="${b.y}" width="6" height="5" fill="#facc15" fill-opacity="0.45"/>
+                    <rect x="${b.x}" y="${b.y}" width="4" height="3" fill="#fde047"/>
+                    <rect x="${b.x + 1}" y="${b.y + 3}" width="2" height="1" fill="#fde047"/>
+                    <rect x="${b.x + 1}" y="${b.y + 1}" width="2" height="2" fill="#fef9c3"/>
+                </g>`
+        ).join('');
+
+        return `
+            <div class="fairy-glow-layer" aria-hidden="true">${glows}</div>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 26" class="fairy-svg" shape-rendering="crispEdges" aria-hidden="true">
+                <g fill="#0f172a">
+                    <rect x="0" y="3" width="22" height="1"/>
+                    <rect x="22" y="5" width="24" height="1"/>
+                    <rect x="46" y="7" width="28" height="1"/>
+                    <rect x="74" y="8" width="32" height="1"/>
+                    <rect x="106" y="7" width="28" height="1"/>
+                    <rect x="134" y="5" width="24" height="1"/>
+                    <rect x="158" y="3" width="22" height="1"/>
+                </g>
+                <g fill="#1e293b">${sockets}</g>
+                ${bulbs}
+            </svg>
+        `;
+    }
+
+    if (heroFairyWrap) {
+        heroFairyWrap.innerHTML = buildBlinkingLampMarkup();
+    }
+
+    document.querySelectorAll('.fairy-light-row').forEach((row) => {
+        row.innerHTML = buildBlinkingLampMarkup();
+    });
+
+    // Populate all 26 single-item stalls into their packed street columns
+    const stallElements = new Map();
+    STALLS.forEach((stall) => {
+        const col = document.querySelector(`[data-zone-col="${stall.zone}-${stall.side}"]`);
+        if (!col) return;
+
+        const article = document.createElement('article');
+        article.className = `stall-unit stall-${stall.side}`;
+        article.dataset.stallId = stall.id;
+        article.setAttribute('role', 'button');
+        article.setAttribute('tabindex', '0');
+
+        const smokeHtml = stall.smoke
+            ? `<div class="smoke-emitter" data-smoke-x="${stall.smoke.x}" data-smoke-y="${stall.smoke.y}"></div>`
+            : '';
+
+        article.innerHTML = `
+            ${smokeHtml}
+            <div class="stall-glow${stall.neon ? ' neon-glow' : ''}"></div>
+            <img src="${stall.svg}" alt="${stall.name} Stall" class="stall-img">
+            <div class="stall-badge">
+                <span class="stall-name"></span>
+                <span class="stall-tag"></span>
+            </div>
+        `;
+
+        article.addEventListener('click', () => openStallModal(stall));
+        article.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openStallModal(stall);
+            }
+        });
+
+        col.appendChild(article);
+        stallElements.set(stall.id, article);
+    });
+
+    function refreshStallBadges() {
+        const ui = getUI();
+        STALLS.forEach((stall) => {
+            const article = stallElements.get(stall.id);
+            if (!article) return;
+            const loc = getLocalizedStall(stall);
+            const minPrice = Math.min(...stall.options.map((o) => o.price));
+            const priceLabel = stall.options.length > 1
+                ? `${ui.fromPrefix} ${formatRM(minPrice)}`
+                : formatRM(minPrice);
+            article.querySelector('.stall-name').textContent = `${stall.emoji} ${loc.name}`;
+            article.querySelector('.stall-tag').textContent = priceLabel;
+            article.setAttribute('aria-label', `${loc.name} — ${priceLabel}`);
+        });
+    }
+
+    // ==========================================
+    // 2. WALLET (STRICT RM50) & RECEIPT CART STATE
+    // ==========================================
+    const INITIAL_BUDGET = 50;
+    let walletRM = INITIAL_BUDGET;
+    const receiptNo = `PM-${new Date().getFullYear()}-${String(Math.floor(1000 + Math.random() * 9000))}`;
+    // Each entry: { stallId, stallName, emoji, flavor, unit, unitPrice, qty }
+    const bagItems = [];
 
     let toastTimer = null;
     function showPlayerToast(message) {
@@ -29,16 +830,132 @@ document.addEventListener('DOMContentLoaded', () => {
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => {
             playerToast.classList.remove('show');
-        }, 2200);
+        }, 2300);
     }
 
     function updateWalletUI() {
-        walletAmountEl.textContent = `RM${walletRM}`;
-        bagCountEl.textContent = bagItems.length;
+        walletAmountEl.textContent = formatRM(walletRM);
+        const totalQty = bagItems.reduce((sum, item) => sum + item.qty, 0);
+        bagCountEl.textContent = totalQty;
+        updatePriceComparison();
     }
 
     // ==========================================
-    // 1. SCROLL-DRIVEN MIDDLE CHARACTER MOVEMENT
+    // 2B. 2016 VS 2026 PRICE COMPARISON ENGINE (10%-30% CHEAPER IN 2016)
+    // ==========================================
+    // Realistic category-based 10-year price reduction rates (between 12% and 30%)
+    const DISCOUNT_2016_BY_STALL = {
+        'satay-kajang': 0.28,
+        'air-balang': 0.25,
+        'apam-balik': 0.25,
+        'burger-ramly': 0.28,
+        'keropok-lekor': 0.24,
+        'ayam-percik': 0.27,
+        'char-kuey-teow': 0.26,
+        'murtabak': 0.25,
+        'putu-piring': 0.22,
+        'cendol': 0.25,
+        'batik-terengganu': 0.18,
+        'tudung-bawal': 0.16,
+        'kain-pelikat': 0.18,
+        'jersi-bola': 0.15,
+        'bundle-vintage': 0.20,
+        'capal-kulit': 0.18,
+        'songkok-baldu': 0.16,
+        'selipar-jepun': 0.14,
+        'durian': 0.30,
+        'rambutan': 0.22,
+        'tangkap-ikan': 0.20,
+        'tikam-gelang': 0.18,
+        'wau-bulan': 0.15,
+        'congkak': 0.16,
+        'gasing-pangkah': 0.14,
+        'mainan-led': 0.15
+    };
+
+    // Sample RM50 Pasar Malam basket shown if user hasn't purchased anything yet
+    const SAMPLE_RM50_BASKET = [
+        { stallId: 'satay-kajang', optionIndex: 0, stallName: 'Satay Kajang', flavor: 'Satay Ayam', unit: 'cucuk', unitPrice: 1.50, qty: 10 },
+        { stallId: 'apam-balik', optionIndex: 1, stallName: 'Apam Balik', flavor: 'Apam Balik Cheese', unit: 'keping', unitPrice: 7.00, qty: 1 },
+        { stallId: 'air-balang', optionIndex: 1, stallName: 'Air Balang', flavor: 'Air Jagung Klebang', unit: 'ikat tepi', unitPrice: 4.00, qty: 2 },
+        { stallId: 'burger-ramly', optionIndex: 1, stallName: 'Burger Ramly', flavor: 'Daging Special (Telur)', unit: 'biji', unitPrice: 7.00, qty: 1 },
+        { stallId: 'keropok-lekor', optionIndex: 0, stallName: 'Keropok Lekor', flavor: 'Lekor Goreng Crispy', unit: 'pek', unitPrice: 5.00, qty: 1 },
+        { stallId: 'cendol', optionIndex: 1, stallName: 'Cendol', flavor: 'Cendol Pulut', unit: 'mangkuk', unitPrice: 5.00, qty: 1 }
+    ];
+
+    function updatePriceComparison() {
+        if (!comparisonTableBody) return;
+
+        const ui = getUI();
+        const isPersonal = bagItems.length > 0;
+        const activeItems = isPersonal ? bagItems : SAMPLE_RM50_BASKET;
+
+        let nowTotal = 0;
+        let pastTotal = 0;
+
+        const rowsHtml = activeItems
+            .map((rawItem) => {
+                const item = getLocalizedItem(rawItem);
+                const discountRate = DISCOUNT_2016_BY_STALL[item.stallId] ?? 0.22;
+                const itemNowTotal = roundMoney(item.unitPrice * item.qty);
+                const itemPastTotal = roundMoney(itemNowTotal * (1 - discountRate));
+                const saved = roundMoney(itemNowTotal - itemPastTotal);
+                const pct = Math.round(discountRate * 100);
+
+                nowTotal = roundMoney(nowTotal + itemNowTotal);
+                pastTotal = roundMoney(pastTotal + itemPastTotal);
+
+                return `
+                    <tr>
+                        <td>
+                            <span class="breakdown-item-title">${item.stallName}</span>
+                            <span class="breakdown-item-sub">${item.flavor} (${formatRM(item.unitPrice, true)}/${item.unit})</span>
+                        </td>
+                        <td>${item.qty} ${item.unit}</td>
+                        <td>RM${formatPriceNumber(itemPastTotal)}</td>
+                        <td><strong>RM${formatPriceNumber(itemNowTotal)}</strong></td>
+                        <td><span class="diff-pill">-${pct}% (RM${formatPriceNumber(saved)})</span></td>
+                    </tr>`;
+            })
+            .join('');
+
+        const totalSaved = roundMoney(nowTotal - pastTotal);
+        const avgPct = nowTotal > 0 ? Math.round((totalSaved / nowTotal) * 100) : 0;
+        const pastBalance = roundMoney(Math.max(0, INITIAL_BUDGET - pastTotal));
+        const nowBalance = roundMoney(Math.max(0, INITIAL_BUDGET - nowTotal));
+
+        const pastBarPct = Math.min(100, (pastTotal / INITIAL_BUDGET) * 100);
+        const nowBarPct = Math.min(100, (nowTotal / INITIAL_BUDGET) * 100);
+
+        comparisonModeBadge.classList.toggle('is-personal', isPersonal);
+        comparisonModeBadge.textContent = isPersonal
+            ? ui.compBadgePersonal(activeItems.length)
+            : ui.compBadgeSample;
+
+        comparePastTotal.textContent = `RM${formatPriceNumber(pastTotal)}`;
+        compareNowTotal.textContent = `RM${formatPriceNumber(nowTotal)}`;
+        comparePastNote.textContent = ui.compPastSub(avgPct);
+        comparePastBar.style.width = `${pastBarPct.toFixed(1)}%`;
+        compareNowBar.style.width = `${nowBarPct.toFixed(1)}%`;
+        comparePastBalance.textContent = `${ui.compBalancePrefix} RM${formatPriceNumber(pastBalance)}`;
+        compareNowBalance.textContent = `${ui.compBalancePrefix} RM${formatPriceNumber(nowBalance)}`;
+
+        const extraAirBalang = Math.floor(totalSaved / 3);
+        savingsBanner.innerHTML = ui.compSavings(`RM${formatPriceNumber(totalSaved)}`, avgPct, extraAirBalang);
+
+        breakdownHint.textContent = isPersonal ? ui.compHintPersonal : ui.compHintSample;
+
+        comparisonTableBody.innerHTML = rowsHtml;
+    }
+
+    if (openReceiptFromCompare) {
+        openReceiptFromCompare.addEventListener('click', openReceiptModal);
+    }
+
+    updateWalletUI();
+
+    // ==========================================
+    // 3. SCROLL-DRIVEN CHARACTER (FACE DOWN / FACE UP)
     // ==========================================
     let lastScrollY = window.scrollY;
     let walkStopTimer = null;
@@ -49,18 +966,26 @@ document.addEventListener('DOMContentLoaded', () => {
         const worldRect = marketWorld.getBoundingClientRect();
         const viewportH = window.innerHeight;
 
-        // Show HUD & animate player once inside the 3 Road Sections
-        const inMarket = worldRect.top <= viewportH * 0.45 && worldRect.bottom >= viewportH * 0.4;
+        const inMarket = worldRect.top <= viewportH * 0.45 && worldRect.bottom >= viewportH * 0.35;
         marketHud.classList.toggle('visible', inMarket);
 
         if (Math.abs(deltaY) > 1) {
             playerCharacter.classList.add('is-walking');
-            playerCharacter.classList.toggle('facing-up', deltaY < 0);
 
-            // Subtle side-to-side stroll weave along the center road line as user scrolls
+            if (deltaY > 0) {
+                // Scrolling down -> character faces DOWN (front view)
+                playerCharacter.classList.add('facing-down');
+                playerCharacter.classList.remove('facing-up');
+            } else {
+                // Scrolling up -> character faces UP (back view)
+                playerCharacter.classList.add('facing-up');
+                playerCharacter.classList.remove('facing-down');
+            }
+
+            // Subtle weave along the narrow crowded lane
             const progress = Math.max(0, currentScrollY - marketWorld.offsetTop);
-            const weaveX = Math.sin(progress * 0.012) * 26;
-            const verticalNudge = Math.cos(progress * 0.008) * 10;
+            const weaveX = Math.sin(progress * 0.011) * 18;
+            const verticalNudge = Math.cos(progress * 0.008) * 8;
             playerCharacter.style.transform = `translate(calc(-50% + ${weaveX.toFixed(1)}px), calc(-50% + ${verticalNudge.toFixed(1)}px))`;
 
             clearTimeout(walkStopTimer);
@@ -69,14 +994,10 @@ document.addEventListener('DOMContentLoaded', () => {
             }, 160);
         }
 
-        // Detect which road section the character is currently walking through
-        sections.forEach((sec) => {
+        sections.forEach((sec, idx) => {
             const rect = sec.getBoundingClientRect();
             if (rect.top <= viewportH * 0.5 && rect.bottom >= viewportH * 0.5) {
-                const zoneName = sec.getAttribute('data-zone');
-                if (zoneName && hudZone.textContent !== zoneName) {
-                    hudZone.textContent = zoneName;
-                }
+                updateZoneText(idx + 1);
             }
         });
 
@@ -87,33 +1008,28 @@ document.addEventListener('DOMContentLoaded', () => {
     handleScroll();
 
     // ==========================================
-    // 2. LIVE SMOKE ANIMATION FROM GRILL STALLS
+    // 4. LIVE SMOKE ANIMATION FROM GRILL & WOK STALLS
     // ==========================================
     const smokeEmitters = document.querySelectorAll('.smoke-emitter');
 
     smokeEmitters.forEach((emitter) => {
-        const x = emitter.getAttribute('data-smoke-x') || '50%';
-        const y = emitter.getAttribute('data-smoke-y') || '50%';
-        emitter.style.left = x;
-        emitter.style.top = y;
+        emitter.style.left = emitter.getAttribute('data-smoke-x') || '50%';
+        emitter.style.top = emitter.getAttribute('data-smoke-y') || '50%';
     });
 
     function spawnSmokePuffs() {
         smokeEmitters.forEach((emitter) => {
             const rect = emitter.getBoundingClientRect();
-            // Only spawn smoke when section is near or within viewport
             if (rect.top < window.innerHeight + 200 && rect.bottom > -200) {
                 const puff = document.createElement('div');
                 puff.className = 'smoke-puff';
-                const driftX = (Math.random() * 36 - 18).toFixed(1);
+                const driftX = (Math.random() * 34 - 17).toFixed(1);
                 puff.style.setProperty('--drift-x', `${driftX}px`);
                 puff.style.left = `${(Math.random() * 14 - 7).toFixed(1)}px`;
                 puff.style.top = `${(Math.random() * 10 - 5).toFixed(1)}px`;
                 emitter.appendChild(puff);
 
-                setTimeout(() => {
-                    puff.remove();
-                }, 2800);
+                setTimeout(() => puff.remove(), 2800);
             }
         });
     }
@@ -122,7 +1038,7 @@ document.addEventListener('DOMContentLoaded', () => {
     spawnSmokePuffs();
 
     // ==========================================
-    // 3. RANDOMLY MOVING PASAR MALAM CROWD (NPCs)
+    // 5. DENSE CROWDED PASAR MALAM SHOPPERS (56 NPCs)
     // ==========================================
     const npcSprites = [
         'assets/npc-1.svg',
@@ -133,38 +1049,36 @@ document.addEventListener('DOMContentLoaded', () => {
         'assets/npc-6.svg'
     ];
 
-    const malaysianPhrases = [
-        'Satay 10 cucuk!',
-        'Air Jagung ikat tepi!',
-        'Burger Ramly Special!',
-        'Cantik Batik ni!',
-        'Murah-murah RM10!',
-        'Jom main Tangkap Ikan!',
-        'Wau Bulan lawa!',
-        'Sedap bau satay!',
-        'Musang King padu!',
-        'Capal kulit asli!',
-        'Apam Balik panas!'
-    ];
+    function getNpcPhrases() {
+        return I18N.npcPhrases[currentLang] || I18N.npcPhrases.original;
+    }
 
-    const npcCount = 22;
+    const npcCount = 56;
     const npcs = [];
 
-    // Road walkable horizontal corridor is roughly 35% to 65% of screen width
-    function randomRoadX() {
-        // Either left lane near left stalls (34%-44%) or right lane near right stalls (56%-66%)
-        return Math.random() < 0.5
-            ? 34 + Math.random() * 11
-            : 55 + Math.random() * 11;
+    // Centered pixel offset from walkway centerline so crowd stays tightly packed on big projectors too
+    function randomCorridorOffsetPx() {
+        const isNarrow = window.innerWidth < 900;
+        const maxOffset = isNarrow ? 70 : 122;
+        const r = Math.random();
+        // Mix of stall-front browsers (near edges of walkway) and busy middle-lane walkers
+        if (r < 0.35) {
+            return -(maxOffset * 0.55 + Math.random() * maxOffset * 0.45);
+        }
+        if (r < 0.70) {
+            return maxOffset * 0.55 + Math.random() * maxOffset * 0.45;
+        }
+        return (Math.random() * 2 - 1) * (maxOffset * 0.65);
     }
 
     for (let i = 0; i < npcCount; i++) {
         const el = document.createElement('div');
         el.className = 'npc-walker is-moving';
 
+        const phrases = getNpcPhrases();
         const chat = document.createElement('div');
         chat.className = 'npc-chat';
-        chat.textContent = malaysianPhrases[i % malaysianPhrases.length];
+        chat.textContent = phrases[i % phrases.length];
 
         const img = document.createElement('img');
         img.className = 'npc-sprite';
@@ -175,22 +1089,27 @@ document.addEventListener('DOMContentLoaded', () => {
         el.appendChild(img);
         crowdLayer.appendChild(el);
 
-        const startX = randomRoadX();
-        const startY = 4 + (i / npcCount) * 92; // Spread vertically across all 3 road sections (0% - 100%)
+        const startX = randomCorridorOffsetPx();
+        const startY = 2 + (i / npcCount) * 95;
+
+        el.style.left = `calc(50% + ${startX.toFixed(1)}px)`;
+        el.style.top = `${startY.toFixed(2)}%`;
 
         npcs.push({
             el,
             chat,
             x: startX,
             y: startY,
-            targetX: randomRoadX(),
-            targetY: Math.max(3, Math.min(96, startY + (Math.random() * 18 - 9))),
-            speed: 0.018 + Math.random() * 0.022,
-            pauseTicks: 0
+            targetX: randomCorridorOffsetPx(),
+            targetY: Math.max(2, Math.min(97, startY + (Math.random() * 12 - 6))),
+            speedX: 0.35 + Math.random() * 0.45,
+            speedY: 0.008 + Math.random() * 0.012,
+            pauseTicks: Math.floor(Math.random() * 60)
         });
     }
 
     function updateCrowd() {
+        const phrases = getNpcPhrases();
         npcs.forEach((npc) => {
             if (npc.pauseTicks > 0) {
                 npc.pauseTicks--;
@@ -203,25 +1122,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const dx = npc.targetX - npc.x;
             const dy = npc.targetY - npc.y;
-            const dist = Math.hypot(dx, dy);
+            const reachedX = Math.abs(dx) < 3;
+            const reachedY = Math.abs(dy) < 0.35;
 
-            if (dist < 0.6) {
-                // Reached waypoint: pause briefly to browse a stall or chat
+            if (reachedX && reachedY) {
                 npc.el.classList.remove('is-moving');
-                npc.pauseTicks = 45 + Math.floor(Math.random() * 90);
+                npc.pauseTicks = 40 + Math.floor(Math.random() * 100);
 
-                // 35% chance to pop a Malaysian night-market speech bubble
-                if (Math.random() < 0.35) {
-                    npc.chat.textContent = malaysianPhrases[Math.floor(Math.random() * malaysianPhrases.length)];
+                if (Math.random() < 0.28) {
+                    npc.chat.textContent = phrases[Math.floor(Math.random() * phrases.length)];
                     npc.chat.classList.add('visible');
                 }
 
-                npc.targetX = randomRoadX();
-                npc.targetY = Math.max(3, Math.min(96, npc.y + (Math.random() * 22 - 11)));
+                npc.targetX = randomCorridorOffsetPx();
+                npc.targetY = Math.max(2, Math.min(97, npc.y + (Math.random() * 14 - 7)));
             } else {
-                npc.x += (dx / dist) * npc.speed * 1.4;
-                npc.y += (dy / dist) * npc.speed;
-                npc.el.style.left = `${npc.x.toFixed(2)}%`;
+                if (!reachedX) {
+                    npc.x += Math.sign(dx) * Math.min(Math.abs(dx), npc.speedX);
+                }
+                if (!reachedY) {
+                    npc.y += Math.sign(dy) * Math.min(Math.abs(dy), npc.speedY);
+                }
+                npc.el.style.left = `calc(50% + ${npc.x.toFixed(1)}px)`;
                 npc.el.style.top = `${npc.y.toFixed(2)}%`;
             }
         });
@@ -232,97 +1154,687 @@ document.addEventListener('DOMContentLoaded', () => {
     requestAnimationFrame(updateCrowd);
 
     // ==========================================
-    // 4. INTERACTIVE STALLS & RM50 WALLET SYSTEM
+    // 6. STALL MODAL (REAL PHOTO + FLAVOR + QUANTITY)
     // ==========================================
-    function openModal(htmlContent) {
+    function openModal(htmlContent, isReceipt = false) {
+        modalCard.classList.toggle('receipt-mode', isReceipt);
         modalBody.innerHTML = htmlContent;
         modalBackdrop.hidden = false;
     }
 
     function closeModal() {
         modalBackdrop.hidden = true;
+        modalCard.classList.remove('receipt-mode');
     }
 
     modalClose.addEventListener('click', closeModal);
     modalBackdrop.addEventListener('click', (e) => {
         if (e.target === modalBackdrop) closeModal();
     });
-
-    document.querySelectorAll('.stall-unit').forEach((stall) => {
-        stall.addEventListener('click', () => {
-            const title = stall.getAttribute('data-title');
-            const category = stall.getAttribute('data-category');
-            const price = parseInt(stall.getAttribute('data-price'), 10);
-            const desc = stall.getAttribute('data-desc');
-
-            openModal(`
-                <span class="modal-category">${category}</span>
-                <h2 class="modal-title">${title}</h2>
-                <p class="modal-desc">${desc}</p>
-                <button class="modal-buy-btn" id="buy-item-btn">
-                    Beli Sekarang • RM${price} (Wallet: RM${walletRM})
-                </button>
-            `);
-
-            const buyBtn = document.getElementById('buy-item-btn');
-            buyBtn.addEventListener('click', () => {
-                if (walletRM >= price) {
-                    walletRM -= price;
-                    bagItems.push({ title, price, category });
-                    updateWalletUI();
-                    closeModal();
-                    showPlayerToast(`Tapau ${title.split(' ')[0]}! (-RM${price})`);
-                } else {
-                    buyBtn.textContent = 'Tak cukup duit! Baki dompet tak mencukupi';
-                    buyBtn.style.background = '#ef4444';
-                    buyBtn.style.color = '#ffffff';
-                }
-            });
-        });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !modalBackdrop.hidden) closeModal();
     });
 
-    // View Tapau Shopping Bag Modal
-    bagBtn.addEventListener('click', () => {
-        const itemsHtml = bagItems
-            .map((item) => `<li><span>${item.title}</span><strong>RM${item.price}</strong></li>`)
+    function openStallModal(stall) {
+        const ui = getUI();
+        const loc = getLocalizedStall(stall);
+        let selectedOptionIndex = 0;
+        let qty = stall.defaultQty || 1;
+
+        const optionsHtml = loc.options
+            .map(
+                (opt, idx) => `
+                <button type="button" class="option-btn${idx === 0 ? ' selected' : ''}" data-opt-idx="${idx}">
+                    <span class="option-label">${opt.label}</span>
+                    <span class="option-price">${formatRM(opt.price, true)} / ${loc.unit}</span>
+                </button>`
+            )
+            .join('');
+
+        const quickChipsHtml = (stall.quickQtys || [1, 2, 3, 5])
+            .map(
+                (q) => `
+                <button type="button" class="qty-chip${q === qty ? ' active' : ''}" data-quick-qty="${q}">
+                    ${q} ${loc.unit}
+                </button>`
+            )
             .join('');
 
         openModal(`
-            <span class="modal-category">BEG PLASTIK MERAH PUTIH</span>
-            <h2 class="modal-title">Barang Tapau Pasar Malam (${bagItems.length})</h2>
-            <ul class="bag-list">${itemsHtml}</ul>
-            <p class="modal-desc">Baki Dompet: <strong style="color:#4ade80;">RM${walletRM}</strong></p>
-            <button class="modal-buy-btn" id="close-bag-btn">Sambung Jalan-Jalan</button>
+            <div class="modal-photo-wrap">
+                <img
+                    src="${stall.photo}"
+                    alt="${loc.name}"
+                    class="modal-photo"
+                    id="stall-real-photo"
+                    referrerpolicy="no-referrer"
+                    loading="eager"
+                >
+                <span class="modal-photo-caption">📷 ${loc.photoCaption}</span>
+            </div>
+            <span class="modal-category">${loc.category}</span>
+            <h2 class="modal-title">${stall.emoji} ${loc.name}</h2>
+            <p class="modal-desc">${loc.desc}</p>
+
+            <div class="modal-section-label">
+                <span>${ui.chooseFlavor}</span>
+                <span id="modal-unit-hint">${ui.pricePerUnit(loc.unit)}</span>
+            </div>
+            <div class="option-grid" id="option-grid">${optionsHtml}</div>
+
+            <div class="modal-section-label">
+                <span>${ui.qtyLabel(loc.unit)}</span>
+            </div>
+            <div class="qty-row">
+                <div class="qty-stepper">
+                    <button type="button" class="qty-btn" id="qty-minus" aria-label="Decrease quantity">−</button>
+                    <span class="qty-value" id="qty-value">${qty} ${loc.unit}</span>
+                    <button type="button" class="qty-btn" id="qty-plus" aria-label="Increase quantity">+</button>
+                </div>
+                <div class="qty-subtotal">
+                    <span id="qty-calc-line"></span>
+                    <strong id="qty-total-price"></strong>
+                </div>
+            </div>
+            <div class="qty-quick-chips" id="qty-quick-chips">${quickChipsHtml}</div>
+
+            <div class="wallet-preview">
+                <span>${ui.walletNow} <strong>${formatRM(walletRM, true)}</strong></span>
+                <span id="wallet-after-label"></span>
+            </div>
+
+            <button type="button" class="modal-buy-btn" id="buy-item-btn"></button>
         `);
 
-        document.getElementById('close-bag-btn').addEventListener('click', closeModal);
-    });
+        // Graceful fallback to pixel-art stall graphic if offline or image fails
+        const photoImg = document.getElementById('stall-real-photo');
+        photoImg.addEventListener('error', () => {
+            photoImg.src = stall.svg;
+            photoImg.classList.add('is-fallback');
+        });
+
+        const optionBtns = modalBody.querySelectorAll('.option-btn');
+        const quickChips = modalBody.querySelectorAll('.qty-chip');
+        const qtyMinus = document.getElementById('qty-minus');
+        const qtyPlus = document.getElementById('qty-plus');
+        const qtyValueEl = document.getElementById('qty-value');
+        const qtyCalcLine = document.getElementById('qty-calc-line');
+        const qtyTotalPrice = document.getElementById('qty-total-price');
+        const walletAfterLabel = document.getElementById('wallet-after-label');
+        const buyBtn = document.getElementById('buy-item-btn');
+
+        function syncOrderUI() {
+            const opt = loc.options[selectedOptionIndex];
+            const total = roundMoney(opt.price * qty);
+            const remaining = roundMoney(walletRM - total);
+            const canAfford = remaining >= 0;
+
+            qtyValueEl.textContent = `${qty} ${loc.unit}`;
+            qtyCalcLine.textContent = `${qty} × ${formatRM(opt.price, true)}`;
+            qtyTotalPrice.textContent = formatRM(total, true);
+
+            quickChips.forEach((chip) => {
+                chip.classList.toggle('active', Number(chip.dataset.quickQty) === qty);
+            });
+
+            if (canAfford) {
+                walletAfterLabel.innerHTML = `${ui.afterBuy} <span class="wallet-ok">${formatRM(remaining, true)}</span>`;
+                buyBtn.disabled = false;
+                buyBtn.textContent = ui.buyNowBtn(formatRM(total, true));
+            } else {
+                walletAfterLabel.innerHTML = `<span class="wallet-low">${ui.shortBy(formatRM(Math.abs(remaining), true))}</span>`;
+                buyBtn.disabled = true;
+                buyBtn.textContent = ui.notEnoughBtn(formatRM(walletRM, true));
+            }
+        }
+
+        optionBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                selectedOptionIndex = Number(btn.dataset.optIdx);
+                optionBtns.forEach((b) => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                syncOrderUI();
+            });
+        });
+
+        quickChips.forEach((chip) => {
+            chip.addEventListener('click', () => {
+                qty = Number(chip.dataset.quickQty);
+                syncOrderUI();
+            });
+        });
+
+        qtyMinus.addEventListener('click', () => {
+            if (qty > 1) {
+                qty--;
+                syncOrderUI();
+            }
+        });
+
+        qtyPlus.addEventListener('click', () => {
+            if (qty < 50) {
+                qty++;
+                syncOrderUI();
+            }
+        });
+
+        buyBtn.addEventListener('click', () => {
+            const opt = loc.options[selectedOptionIndex];
+            const total = roundMoney(opt.price * qty);
+            if (walletRM < total) return;
+
+            walletRM = roundMoney(walletRM - total);
+
+            // Merge if exact same stall + optionIndex already in receipt
+            const existing = bagItems.find(
+                (item) => item.stallId === stall.id && item.optionIndex === selectedOptionIndex
+            );
+            if (existing) {
+                existing.qty += qty;
+            } else {
+                bagItems.push({
+                    stallId: stall.id,
+                    optionIndex: selectedOptionIndex,
+                    stallName: stall.name,
+                    emoji: stall.emoji,
+                    flavor: stall.options[selectedOptionIndex].label,
+                    unit: stall.unit,
+                    unitPrice: opt.price,
+                    qty
+                });
+            }
+
+            updateWalletUI();
+            closeModal();
+            showPlayerToast(ui.toastBuy(qty, loc.unit, opt.label, formatRM(total)));
+        });
+
+        syncOrderUI();
+    }
+
+    // ==========================================
+    // 7. OLD-SCHOOL THERMAL RECEIPT CART
+    // ==========================================
+    function openReceiptModal() {
+        const ui = getUI();
+        const totalSpent = roundMoney(
+            bagItems.reduce((sum, item) => sum + item.unitPrice * item.qty, 0)
+        );
+        const totalUnits = bagItems.reduce((sum, item) => sum + item.qty, 0);
+        const currentTimeText = hudTime.textContent || `${ui.dayName} | 19:30`;
+
+        const itemsHtml = bagItems.length
+            ? `
+                <div class="receipt-col-head">
+                    <span>${ui.receiptColItem}</span>
+                    <span>${ui.receiptColQty}</span>
+                    <span>${ui.receiptColPrice}</span>
+                    <span></span>
+                </div>
+                <hr class="receipt-divider">
+                <ul class="receipt-items">
+                    ${bagItems
+                        .map((rawItem, idx) => {
+                            const item = getLocalizedItem(rawItem);
+                            const lineTotal = roundMoney(item.unitPrice * item.qty);
+                            return `
+                                <li class="receipt-item">
+                                    <div>
+                                        <span class="receipt-item-name">${item.stallName.toUpperCase()}</span>
+                                        <span class="receipt-item-flavor">- ${item.flavor} (@${formatPriceNumber(item.unitPrice)}/${item.unit})</span>
+                                    </div>
+                                    <span class="receipt-item-qty">x${item.qty}</span>
+                                    <span class="receipt-item-price">${formatPriceNumber(lineTotal)}</span>
+                                    <button type="button" class="receipt-remove-btn" data-remove-idx="${idx}" title="Remove &amp; Refund">×</button>
+                                </li>`;
+                        })
+                        .join('')}
+                </ul>`
+            : `<div class="receipt-empty">${ui.receiptEmpty}</div>`;
+
+        const stampHtml = bagItems.length
+            ? `<div class="receipt-stamp">${ui.receiptStamp}</div>`
+            : '';
+
+        openModal(
+            `
+            <div class="receipt-wrap">
+                <div class="receipt-edge-top"></div>
+                <div class="receipt-paper">
+                    ${stampHtml}
+                    <div class="receipt-header">
+                        <div class="receipt-store">${ui.receiptStore}</div>
+                        <div class="receipt-sub">${ui.receiptSub}</div>
+                    </div>
+
+                    <hr class="receipt-divider double">
+
+                    <div class="receipt-meta">
+                        <div class="receipt-meta-row">
+                            <span>${ui.receiptNoLabel}</span>
+                            <span>#${receiptNo}</span>
+                        </div>
+                        <div class="receipt-meta-row">
+                            <span>${ui.receiptTimeLabel}</span>
+                            <span>${currentTimeText.toUpperCase()}</span>
+                        </div>
+                        <div class="receipt-meta-row">
+                            <span>${ui.receiptCashierLabel}</span>
+                            <span>${ui.receiptCashierVal}</span>
+                        </div>
+                    </div>
+
+                    <hr class="receipt-divider">
+
+                    ${itemsHtml}
+
+                    <hr class="receipt-divider double">
+
+                    <div class="receipt-totals">
+                        <div class="receipt-total-row">
+                            <span>${ui.receiptTotalQty}</span>
+                            <span>${totalUnits} ${ui.receiptQtyUnit}</span>
+                        </div>
+                        <div class="receipt-total-row grand">
+                            <span>${ui.receiptTotalSpent}</span>
+                            <span>RM ${formatPriceNumber(totalSpent)}</span>
+                        </div>
+                        <div class="receipt-total-row">
+                            <span>${ui.receiptBudget}</span>
+                            <span>RM ${formatPriceNumber(INITIAL_BUDGET)}</span>
+                        </div>
+                        <div class="receipt-total-row balance">
+                            <span>${ui.receiptBalance}</span>
+                            <span>RM ${formatPriceNumber(walletRM)}</span>
+                        </div>
+                    </div>
+
+                    <hr class="receipt-divider">
+
+                    <div class="receipt-footer">
+                        ${ui.receiptFooter}
+                        <div class="receipt-barcode" aria-hidden="true"></div>
+                        <div class="receipt-code-text">* ${receiptNo} *</div>
+                    </div>
+
+                    <button type="button" class="receipt-close-btn" id="close-receipt-btn">
+                        ${ui.receiptClose}
+                    </button>
+                </div>
+                <div class="receipt-edge-bottom"></div>
+            </div>
+            `,
+            true
+        );
+
+        modalBody.querySelectorAll('.receipt-remove-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const idx = Number(btn.dataset.removeIdx);
+                const removed = bagItems[idx];
+                if (!removed) return;
+                const locRemoved = getLocalizedItem(removed);
+                const refund = roundMoney(removed.unitPrice * removed.qty);
+                walletRM = roundMoney(Math.min(INITIAL_BUDGET, walletRM + refund));
+                bagItems.splice(idx, 1);
+                updateWalletUI();
+                showPlayerToast(ui.toastRefund(locRemoved.flavor, formatRM(refund)));
+                openReceiptModal();
+            });
+        });
+
+        document.getElementById('close-receipt-btn').addEventListener('click', closeModal);
+    }
+
+    bagBtn.addEventListener('click', openReceiptModal);
 
     // Info Modal
     infoBtn.addEventListener('click', () => {
+        const ui = getUI();
         openModal(`
-            <span class="modal-category">MALAYSIAN NIGHT MARKET</span>
-            <h2 class="modal-title">Selamat Datang ke Pasar Malam!</h2>
-            <p class="modal-desc">
-                Scroll up and down to walk your character through 3 lively zones of a Malaysian Pasar Malam:
-                <br><br>
-                • <strong>Zone 1 (Food &amp; Air Balang):</strong> Satay Kajang with live charcoal smoke, Air Balang Tiga Rasa, and Ramly Burger.<br>
-                • <strong>Zone 2 (Clothing &amp; Fashion):</strong> Batik Terengganu, Kain Pelikat, Harimau Malaya jerseys, Capal sandals &amp; vintage Bundle.<br>
-                • <strong>Zone 3 (Games &amp; Malaysian Culture):</strong> Tangkap Ikan Longkang, Ring Toss, Wau Bulan kites, Congkak, Gasing &amp; Musang King Durian.
-            </p>
-            <button class="modal-buy-btn" id="close-info-btn">Jom Teroka!</button>
+            <span class="modal-category">${ui.infoEyebrow}</span>
+            <h2 class="modal-title">${ui.infoTitleModal}</h2>
+            <p class="modal-desc">${ui.infoBody}</p>
+            <button type="button" class="modal-buy-btn" id="close-info-btn">${ui.infoClose}</button>
         `);
 
         document.getElementById('close-info-btn').addEventListener('click', closeModal);
     });
 
     // ==========================================
-    // 5. LIVE PASAR MALAM CLOCK
+    // 8. REALISTIC PROCEDURAL PASAR MALAM AMBIENCE ENGINE
+    // (Crowd murmur + Charcoal grill sizzle + Portable generator hum + Distant wok clinks)
     // ==========================================
-    let minutes = 30;
+    class PasarAmbienceEngine {
+        constructor() {
+            this.ctx = null;
+            this.masterGain = null;
+            this.crowdGain = null;
+            this.sizzleGain = null;
+            this.genGain = null;
+            this.isPlaying = false;
+            this.zone = 1;
+            this.cueTimer = null;
+        }
+
+        _createPinkNoiseBuffer(ctx, durationSec = 5) {
+            const sampleRate = ctx.sampleRate;
+            const length = sampleRate * durationSec;
+            const buffer = ctx.createBuffer(2, length, sampleRate);
+            for (let ch = 0; ch < 2; ch++) {
+                const out = buffer.getChannelData(ch);
+                let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+                for (let i = 0; i < length; i++) {
+                    const white = Math.random() * 2 - 1;
+                    b0 = 0.99886 * b0 + white * 0.0555179;
+                    b1 = 0.99332 * b1 + white * 0.0750759;
+                    b2 = 0.96900 * b2 + white * 0.1538520;
+                    b3 = 0.86650 * b3 + white * 0.3104856;
+                    b4 = 0.55000 * b4 + white * 0.5329522;
+                    b5 = -0.7616 * b5 - white * 0.0168980;
+                    out[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.06;
+                    b6 = white * 0.115926;
+                }
+            }
+            return buffer;
+        }
+
+        _createCrackleBuffer(ctx, durationSec = 4) {
+            const length = ctx.sampleRate * durationSec;
+            const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
+            for (let ch = 0; ch < 2; ch++) {
+                const out = buffer.getChannelData(ch);
+                for (let i = 0; i < length; i++) {
+                    // Fine steady sizzle + sparse hot-oil crackle pops
+                    const base = (Math.random() * 2 - 1) * 0.16;
+                    const pop = Math.random() < 0.0022 ? (Math.random() * 2 - 1) * 0.95 : 0;
+                    out[i] = base + pop;
+                }
+            }
+            return buffer;
+        }
+
+        _initGraph() {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            const ctx = new AudioCtx();
+            this.ctx = ctx;
+
+            const master = ctx.createGain();
+            master.gain.value = 0.0001;
+            master.connect(ctx.destination);
+            this.masterGain = master;
+
+            // --- Layer 1: Warm Bustling Crowd Murmur (Dual Formant Bands + LFO Swell) ---
+            const pinkBuf = this._createPinkNoiseBuffer(ctx, 6);
+            const crowdGain = ctx.createGain();
+            crowdGain.gain.value = 0.55;
+            crowdGain.connect(master);
+            this.crowdGain = crowdGain;
+
+            const crowdSrc1 = ctx.createBufferSource();
+            crowdSrc1.buffer = pinkBuf;
+            crowdSrc1.loop = true;
+            const formantLow = ctx.createBiquadFilter();
+            formantLow.type = 'bandpass';
+            formantLow.frequency.value = 480;
+            formantLow.Q.value = 1.1;
+            crowdSrc1.connect(formantLow).connect(crowdGain);
+            crowdSrc1.start();
+
+            const crowdSrc2 = ctx.createBufferSource();
+            crowdSrc2.buffer = pinkBuf;
+            crowdSrc2.loop = true;
+            const formantMid = ctx.createBiquadFilter();
+            formantMid.type = 'bandpass';
+            formantMid.frequency.value = 1150;
+            formantMid.Q.value = 1.6;
+            const crowdMidGain = ctx.createGain();
+            crowdMidGain.gain.value = 0.45;
+            // Gentle conversational crowd swell LFO
+            const swellLfo = ctx.createOscillator();
+            swellLfo.frequency.value = 0.22;
+            const swellDepth = ctx.createGain();
+            swellDepth.gain.value = 0.14;
+            swellLfo.connect(swellDepth).connect(crowdMidGain.gain);
+            swellLfo.start();
+            crowdSrc2.connect(formantMid).connect(crowdMidGain).connect(crowdGain);
+            crowdSrc2.start(0, 1.7);
+
+            // --- Layer 2: Charcoal Grill & Frying Wok Sizzle ---
+            const crackleBuf = this._createCrackleBuffer(ctx, 4);
+            const sizzleSrc = ctx.createBufferSource();
+            sizzleSrc.buffer = crackleBuf;
+            sizzleSrc.loop = true;
+            const sizzleFilter = ctx.createBiquadFilter();
+            sizzleFilter.type = 'bandpass';
+            sizzleFilter.frequency.value = 4600;
+            sizzleFilter.Q.value = 0.7;
+            const sizzleGain = ctx.createGain();
+            sizzleGain.gain.value = 0.24;
+            sizzleSrc.connect(sizzleFilter).connect(sizzleGain).connect(master);
+            sizzleSrc.start();
+            this.sizzleGain = sizzleGain;
+
+            // --- Layer 3: Classic Distant Pasar Malam Portable Generator Hum ---
+            const genGain = ctx.createGain();
+            genGain.gain.value = 0.045;
+            const genLp = ctx.createBiquadFilter();
+            genLp.type = 'lowpass';
+            genLp.frequency.value = 230;
+            genLp.connect(genGain).connect(master);
+
+            const genOsc1 = ctx.createOscillator();
+            genOsc1.type = 'sawtooth';
+            genOsc1.frequency.value = 104;
+            const genOsc2 = ctx.createOscillator();
+            genOsc2.type = 'triangle';
+            genOsc2.frequency.value = 52;
+            genOsc1.connect(genLp);
+            genOsc2.connect(genLp);
+            genOsc1.start();
+            genOsc2.start();
+            this.genGain = genGain;
+        }
+
+        _triggerStreetCue() {
+            if (!this.isPlaying || !this.ctx) return;
+            const ctx = this.ctx;
+            const now = ctx.currentTime;
+
+            if (this.zone === 1 && Math.random() < 0.65) {
+                // Distant metallic wok spatula clink ("ketang-ketang" char kuey teow / ramly griddle)
+                const clinkCount = 1 + Math.floor(Math.random() * 2);
+                for (let i = 0; i < clinkCount; i++) {
+                    const t = now + i * (0.14 + Math.random() * 0.08);
+                    const osc = ctx.createOscillator();
+                    const g = ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(1650 + Math.random() * 520, t);
+                    osc.frequency.exponentialRampToValueAtTime(920, t + 0.09);
+                    g.gain.setValueAtTime(0.0001, t);
+                    g.gain.linearRampToValueAtTime(0.032, t + 0.006);
+                    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+                    osc.connect(g).connect(this.masterGain);
+                    osc.start(t);
+                    osc.stop(t + 0.12);
+                }
+            } else {
+                // Soft distant chatter voice swell (formant-filtered short murmur burst)
+                const dur = 0.45 + Math.random() * 0.65;
+                const buf = this._createPinkNoiseBuffer(ctx, 1);
+                const src = ctx.createBufferSource();
+                src.buffer = buf;
+                const bp = ctx.createBiquadFilter();
+                bp.type = 'bandpass';
+                bp.frequency.value = 600 + Math.random() * 750;
+                bp.Q.value = 3.2;
+                const g = ctx.createGain();
+                g.gain.setValueAtTime(0.0001, now);
+                g.gain.linearRampToValueAtTime(0.18, now + dur * 0.35);
+                g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+                src.connect(bp).connect(g).connect(this.masterGain);
+                src.start(now);
+                src.stop(now + dur + 0.05);
+            }
+
+            this.cueTimer = setTimeout(() => this._triggerStreetCue(), 1100 + Math.random() * 2300);
+        }
+
+        setZone(zoneNum) {
+            this.zone = zoneNum;
+            if (!this.isPlaying || !this.ctx) return;
+            const now = this.ctx.currentTime;
+            // Zone 1: rich grill sizzle; Zone 2: denser crowd murmur; Zone 3: open evening bazaar
+            const sizzleTarget = zoneNum === 1 ? 0.28 : zoneNum === 2 ? 0.07 : 0.10;
+            const crowdTarget = zoneNum === 1 ? 0.56 : zoneNum === 2 ? 0.64 : 0.52;
+            const genTarget = zoneNum === 3 ? 0.055 : 0.042;
+
+            this.sizzleGain.gain.cancelScheduledValues(now);
+            this.sizzleGain.gain.linearRampToValueAtTime(sizzleTarget, now + 0.8);
+            this.crowdGain.gain.cancelScheduledValues(now);
+            this.crowdGain.gain.linearRampToValueAtTime(crowdTarget, now + 0.8);
+            this.genGain.gain.cancelScheduledValues(now);
+            this.genGain.gain.linearRampToValueAtTime(genTarget, now + 0.8);
+        }
+
+        start() {
+            if (!this.ctx) this._initGraph();
+            if (this.ctx.state === 'suspended') this.ctx.resume();
+            this.isPlaying = true;
+            const now = this.ctx.currentTime;
+            this.masterGain.gain.cancelScheduledValues(now);
+            this.masterGain.gain.setValueAtTime(Math.max(this.masterGain.gain.value, 0.0001), now);
+            this.masterGain.gain.linearRampToValueAtTime(0.45, now + 0.55);
+            this.setZone(currentZoneNum);
+            clearTimeout(this.cueTimer);
+            this.cueTimer = setTimeout(() => this._triggerStreetCue(), 900);
+        }
+
+        stop() {
+            this.isPlaying = false;
+            clearTimeout(this.cueTimer);
+            if (!this.ctx || !this.masterGain) return;
+            const now = this.ctx.currentTime;
+            this.masterGain.gain.cancelScheduledValues(now);
+            this.masterGain.gain.setValueAtTime(this.masterGain.gain.value, now);
+            this.masterGain.gain.linearRampToValueAtTime(0.0001, now + 0.35);
+        }
+
+        toggle() {
+            if (this.isPlaying) {
+                this.stop();
+                return false;
+            }
+            this.start();
+            return true;
+        }
+    }
+
+    ambienceEngine = new PasarAmbienceEngine();
+
+    function syncSoundButtonUI() {
+        const ui = getUI();
+        const playing = ambienceEngine.isPlaying;
+        ambientSoundBtn.classList.toggle('is-playing', playing);
+        ambientSoundBtn.setAttribute('aria-pressed', String(playing));
+        ambientSoundBtn.setAttribute('title', ui.soundTooltip);
+        soundLabelEl.textContent = playing ? ui.soundOn : ui.soundOff;
+    }
+
+    ambientSoundBtn.addEventListener('click', () => {
+        const ui = getUI();
+        const playing = ambienceEngine.toggle();
+        syncSoundButtonUI();
+        showPlayerToast(playing ? ui.toastSoundOn : ui.toastSoundOff);
+    });
+
+    // ==========================================
+    // 9. 4-LANGUAGE SWITCHER (ORIGINAL / BM / EN / KO)
+    // ==========================================
+    function applyLanguage(lang, notify = false) {
+        if (!I18N.ui[lang]) lang = 'original';
+        currentLang = lang;
+        localStorage.setItem('pasarMalamLang', lang);
+
+        const ui = getUI();
+        const meta = I18N.langMeta[lang];
+
+        document.documentElement.lang = lang === 'original' ? 'ms' : lang;
+        document.title = ui.pageTitle;
+
+        // Update top dropdown label & active state
+        langCurrentFlag.textContent = meta.flag;
+        langCurrentLabel.textContent = meta.label;
+        langMenu.querySelectorAll('.lang-option').forEach((optBtn) => {
+            const isActive = optBtn.dataset.lang === lang;
+            optBtn.classList.toggle('active', isActive);
+            optBtn.setAttribute('aria-selected', String(isActive));
+        });
+
+        // Update static i18n text & html nodes
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+            const key = el.getAttribute('data-i18n');
+            if (typeof ui[key] === 'string') {
+                el.textContent = ui[key];
+            }
+        });
+        document.querySelectorAll('[data-i18n-html]').forEach((el) => {
+            const key = el.getAttribute('data-i18n-html');
+            if (typeof ui[key] === 'string') {
+                el.innerHTML = ui[key];
+            }
+        });
+
+        bagBtn.setAttribute('title', ui.bagTitle);
+        infoBtn.setAttribute('title', ui.infoTitle);
+
+        syncSoundButtonUI();
+        refreshStallBadges();
+        updateClockText();
+        updateZoneText(currentZoneNum);
+        updatePriceComparison();
+
+        // Refresh visible NPC chatter bubbles immediately
+        const phrases = getNpcPhrases();
+        npcs.forEach((npc, idx) => {
+            npc.chat.textContent = phrases[idx % phrases.length];
+        });
+
+        if (notify) {
+            showPlayerToast(ui.toastLang);
+        }
+    }
+
+    langToggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = !langMenu.hidden;
+        langMenu.hidden = isOpen;
+        langToggleBtn.setAttribute('aria-expanded', String(!isOpen));
+    });
+
+    langMenu.querySelectorAll('.lang-option').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const chosen = btn.dataset.lang;
+            langMenu.hidden = true;
+            langToggleBtn.setAttribute('aria-expanded', 'false');
+            applyLanguage(chosen, true);
+        });
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!langMenu.hidden && !langSwitcher.contains(e.target)) {
+            langMenu.hidden = true;
+            langToggleBtn.setAttribute('aria-expanded', 'false');
+        }
+    });
+
+    // Apply initial saved or default ('original') language on boot
+    applyLanguage(currentLang, false);
+
+    // ==========================================
+    // 10. LIVE PASAR MALAM CLOCK
+    // ==========================================
     setInterval(() => {
         minutes = (minutes + 1) % 60;
-        const padded = minutes < 10 ? `0${minutes}` : minutes;
-        hudTime.textContent = `Friday | 19:${padded}`;
+        updateClockText();
     }, 15000);
 });
