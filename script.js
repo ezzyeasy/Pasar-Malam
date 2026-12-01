@@ -30,7 +30,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const comparisonTableBody = document.getElementById('comparison-table-body');
     const openReceiptFromCompare = document.getElementById('open-receipt-from-compare');
 
-    // Top Floating Controls (Ambience Sound + 4-Language Switcher)
+    // Top Floating Controls (Quick Mode Switch + Real Audio Mixer + 4-Language Switcher)
+    const quickModeBtn = document.getElementById('quick-mode-btn');
+    const quickModeIcon = document.getElementById('quick-mode-icon');
+    const quickModeLabel = document.getElementById('quick-mode-label');
     const ambientSoundBtn = document.getElementById('ambient-sound-btn');
     const soundLabelEl = document.getElementById('sound-label');
     const langSwitcher = document.getElementById('lang-switcher');
@@ -39,19 +42,47 @@ document.addEventListener('DOMContentLoaded', () => {
     const langCurrentFlag = document.getElementById('lang-current-flag');
     const langCurrentLabel = document.getElementById('lang-current-label');
     const heroFairyWrap = document.getElementById('hero-fairy-wrap');
+    const heroTitleEl = document.getElementById('hero-title');
+    const heroTextEl = document.getElementById('hero-text');
+    const heroStampEl = document.getElementById('hero-pixel-stamp');
+    const hudTitleEl = document.getElementById('hud-title');
+    const footerLogoEl = document.getElementById('footer-logo');
+    const marketTabBtns = document.querySelectorAll('.market-tab');
+    const horizonLeft1 = document.getElementById('horizon-left-1');
+    const horizonLeft2 = document.getElementById('horizon-left-2');
+    const horizonRight1 = document.getElementById('horizon-right-1');
+    const horizonRight2 = document.getElementById('horizon-right-2');
+    const heroMarqueeTrack = document.getElementById('hero-marquee-track');
+    const heroBubble1 = document.getElementById('hero-bubble-1');
+    const heroBubble2 = document.getElementById('hero-bubble-2');
 
     // ==========================================
-    // 0A. LANGUAGE STATE & I18N HELPERS
+    // 0A. MARKET MODE (PASAR MALAM vs BAZAAR RAMADHAN) & 4-LANGUAGE STATE
     // ==========================================
     const I18N = window.PASAR_I18N;
+    const RAMADHAN = window.BAZAAR_RAMADHAN_DATA;
+
     let currentLang = localStorage.getItem('pasarMalamLang') || 'original';
     if (!I18N || !I18N.ui[currentLang]) currentLang = 'original';
+
+    let currentMarket = localStorage.getItem('pasarMalamMarket') || 'pasar';
+    if (currentMarket !== 'pasar' && currentMarket !== 'ramadhan') currentMarket = 'pasar';
+
     let currentZoneNum = 1;
     let minutes = 30;
     let ambienceEngine = null;
+    let smokeEmitters = [];
 
     function getUI() {
-        return I18N.ui[currentLang] || I18N.ui.original;
+        const base = I18N.ui[currentLang] || I18N.ui.original;
+        if (currentMarket === 'ramadhan' && RAMADHAN?.modeUI?.[currentLang]) {
+            return { ...base, ...RAMADHAN.modeUI[currentLang] };
+        }
+        return base;
+    }
+
+    function getActiveStalls() {
+        return currentMarket === 'ramadhan' && RAMADHAN ? RAMADHAN.stalls : STALLS;
     }
 
     function getLocalizedStall(stall) {
@@ -65,8 +96,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 options: stall.options
             };
         }
-        const tr = I18N.stalls[stall.id]?.[currentLang];
-        if (!tr) {
+        const dict = stall.id.startsWith('bz-')
+            ? RAMADHAN?.translations?.[stall.id]?.[currentLang]
+            : I18N.stalls[stall.id]?.[currentLang];
+
+        if (!dict) {
             return {
                 name: stall.name,
                 category: stall.category,
@@ -77,20 +111,21 @@ document.addEventListener('DOMContentLoaded', () => {
             };
         }
         return {
-            name: tr.name,
-            category: tr.category,
-            unit: tr.unit,
-            photoCaption: tr.photoCaption,
-            desc: tr.desc,
+            name: dict.name,
+            category: dict.category,
+            unit: dict.unit,
+            photoCaption: dict.photoCaption,
+            desc: dict.desc,
             options: stall.options.map((opt, idx) => ({
-                label: tr.options[idx] || opt.label,
+                label: dict.options[idx] || opt.label,
                 price: opt.price
             }))
         };
     }
 
     function getLocalizedItem(item) {
-        const stall = STALLS.find((s) => s.id === item.stallId);
+        const allStalls = [...STALLS, ...(RAMADHAN ? RAMADHAN.stalls : [])];
+        const stall = allStalls.find((s) => s.id === item.stallId);
         if (!stall) return item;
         const loc = getLocalizedStall(stall);
         const optIdx = typeof item.optionIndex === 'number' ? item.optionIndex : 0;
@@ -105,8 +140,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function updateClockText() {
         const ui = getUI();
+        const hour = ui.startHour || '19';
         const padded = minutes < 10 ? `0${minutes}` : minutes;
-        hudTime.textContent = `${ui.dayName} | 19:${padded}`;
+        hudTime.textContent = `${ui.dayName} | ${hour}:${padded}`;
     }
 
     function updateZoneText(zoneNum) {
@@ -116,9 +152,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const text = zoneMap[zoneNum] || ui.zone1;
         if (hudZone.textContent !== text) {
             hudZone.textContent = text;
-        }
-        if (ambienceEngine) {
-            ambienceEngine.setZone(zoneNum);
         }
     }
 
@@ -713,7 +746,7 @@ document.addEventListener('DOMContentLoaded', () => {
         { idx: 7, x: 163, y: 6, left: '91.7%', top: '31%' }
     ];
 
-    function buildBlinkingLampMarkup() {
+    function buildPasarLampMarkup() {
         const glows = LAMP_BULBS.map(
             (b) => `<span class="lamp-glow glow-${b.idx}" style="left: ${b.left}; top: ${b.top};"></span>`
         ).join('');
@@ -751,55 +784,164 @@ document.addEventListener('DOMContentLoaded', () => {
         `;
     }
 
-    if (heroFairyWrap) {
-        heroFairyWrap.innerHTML = buildBlinkingLampMarkup();
+    // Festive Bazaar Ramadhan Lights: Alternating Blinking Pixel Ketupat Lanterns & Golden Eid Stars!
+    function buildRamadhanLampMarkup() {
+        const glows = LAMP_BULBS.map((b) => {
+            const isKetupat = b.idx % 2 === 0;
+            const kindClass = isKetupat ? 'ketupat-glow' : 'star-glow';
+            return `<span class="lamp-glow ${kindClass} glow-${b.idx}" style="left: ${b.left}; top: ${b.top};"></span>`;
+        }).join('');
+
+        const charms = LAMP_BULBS.map((b) => {
+            const isKetupat = b.idx % 2 === 0;
+            const cx = b.x + 1; // center x
+            const cy = b.y;     // top y under cord
+
+            if (isKetupat) {
+                // Crisp Pixel Woven Ketupat Lantern (Diamond green/gold + hanging palm tails)
+                return `
+                    <rect x="${cx}" y="${cy - 2}" width="1" height="2" fill="#facc15"/>
+                    <g class="pixel-bulb bulb-${b.idx}">
+                        <!-- Soft stepped emerald-gold halo -->
+                        <rect x="${cx - 4}" y="${cy}" width="9" height="9" fill="#22c55e" fill-opacity="0.22"/>
+                        <!-- Dark pixel outline -->
+                        <rect x="${cx - 1}" y="${cy}" width="3" height="1" fill="#07090e"/>
+                        <rect x="${cx - 2}" y="${cy + 1}" width="5" height="1" fill="#07090e"/>
+                        <rect x="${cx - 3}" y="${cy + 2}" width="7" height="3" fill="#07090e"/>
+                        <rect x="${cx - 2}" y="${cy + 5}" width="5" height="1" fill="#07090e"/>
+                        <rect x="${cx - 1}" y="${cy + 6}" width="3" height="1" fill="#07090e"/>
+                        <!-- Woven Ketupat Emerald & Gold Fill -->
+                        <rect x="${cx - 1}" y="${cy + 1}" width="3" height="1" fill="#22c55e"/>
+                        <rect x="${cx - 2}" y="${cy + 2}" width="5" height="3" fill="#16a34a"/>
+                        <rect x="${cx - 1}" y="${cy + 5}" width="3" height="1" fill="#15803d"/>
+                        <!-- Glowing Diamond Lattice Center -->
+                        <rect x="${cx - 1}" y="${cy + 2}" width="1" height="1" fill="#86efac"/>
+                        <rect x="${cx + 1}" y="${cy + 2}" width="1" height="1" fill="#86efac"/>
+                        <rect x="${cx}" y="${cy + 3}" width="1" height="1" fill="#fef9c3"/>
+                        <rect x="${cx - 1}" y="${cy + 4}" width="1" height="1" fill="#facc15"/>
+                        <rect x="${cx + 1}" y="${cy + 4}" width="1" height="1" fill="#facc15"/>
+                        <!-- Hanging Ketupat Ribbons -->
+                        <rect x="${cx - 1}" y="${cy + 7}" width="1" height="2" fill="#4ade80"/>
+                        <rect x="${cx + 1}" y="${cy + 7}" width="1" height="2" fill="#22c55e"/>
+                    </g>`;
+            }
+
+            // Crisp Pixel 8-Point Golden Eid Star Light
+            return `
+                <rect x="${cx}" y="${cy - 2}" width="1" height="2" fill="#94a3b8"/>
+                <g class="pixel-bulb bulb-${b.idx}">
+                    <!-- Stepped star glow halo -->
+                    <rect x="${cx - 3}" y="${cy}" width="7" height="7" fill="#facc15" fill-opacity="0.26"/>
+                    <!-- Crisp Pixel Star Points -->
+                    <rect x="${cx}" y="${cy}" width="1" height="7" fill="#fde047"/>
+                    <rect x="${cx - 3}" y="${cy + 3}" width="7" height="1" fill="#fde047"/>
+                    <rect x="${cx - 2}" y="${cy + 1}" width="5" height="1" fill="#facc15"/>
+                    <rect x="${cx - 2}" y="${cy + 5}" width="5" height="1" fill="#facc15"/>
+                    <rect x="${cx - 1}" y="${cy + 2}" width="3" height="3" fill="#fde047"/>
+                    <rect x="${cx}" y="${cy + 3}" width="1" height="1" fill="#ffffff"/>
+                </g>`;
+        }).join('');
+
+        return `
+            <div class="fairy-glow-layer" aria-hidden="true">${glows}</div>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 28" class="fairy-svg" shape-rendering="crispEdges" aria-hidden="true">
+                <g fill="#064e3b">
+                    <rect x="0" y="3" width="22" height="1"/>
+                    <rect x="22" y="5" width="24" height="1"/>
+                    <rect x="46" y="7" width="28" height="1"/>
+                    <rect x="74" y="8" width="32" height="1"/>
+                    <rect x="106" y="7" width="28" height="1"/>
+                    <rect x="134" y="5" width="24" height="1"/>
+                    <rect x="158" y="3" width="22" height="1"/>
+                </g>
+                <!-- Tiny Twinkling Mini Pixel Stars Along Wire -->
+                <g fill="#fef9c3" fill-opacity="0.8">
+                    <rect x="28" y="6" width="1" height="1"/>
+                    <rect x="52" y="8" width="1" height="1"/>
+                    <rect x="78" y="9" width="1" height="1"/>
+                    <rect x="103" y="8" width="1" height="1"/>
+                    <rect x="129" y="6" width="1" height="1"/>
+                    <rect x="152" y="5" width="1" height="1"/>
+                </g>
+                ${charms}
+            </svg>
+        `;
     }
 
-    document.querySelectorAll('.fairy-light-row').forEach((row) => {
-        row.innerHTML = buildBlinkingLampMarkup();
-    });
+    function renderOverheadLights() {
+        const markup = currentMarket === 'ramadhan'
+            ? buildRamadhanLampMarkup()
+            : buildPasarLampMarkup();
 
-    // Populate all 26 single-item stalls into their packed street columns
+        if (heroFairyWrap) {
+            heroFairyWrap.innerHTML = markup;
+        }
+        document.querySelectorAll('.fairy-light-row').forEach((row) => {
+            row.innerHTML = markup;
+        });
+    }
+
+    renderOverheadLights();
+
+    // Populate active market's 26 single-item stalls into their packed street columns
     const stallElements = new Map();
-    STALLS.forEach((stall) => {
-        const col = document.querySelector(`[data-zone-col="${stall.zone}-${stall.side}"]`);
-        if (!col) return;
 
-        const article = document.createElement('article');
-        article.className = `stall-unit stall-${stall.side}`;
-        article.dataset.stallId = stall.id;
-        article.setAttribute('role', 'button');
-        article.setAttribute('tabindex', '0');
-
-        const smokeHtml = stall.smoke
-            ? `<div class="smoke-emitter" data-smoke-x="${stall.smoke.x}" data-smoke-y="${stall.smoke.y}"></div>`
-            : '';
-
-        article.innerHTML = `
-            ${smokeHtml}
-            <div class="stall-glow${stall.neon ? ' neon-glow' : ''}"></div>
-            <img src="${stall.svg}" alt="${stall.name} Stall" class="stall-img">
-            <div class="stall-badge">
-                <span class="stall-name"></span>
-                <span class="stall-tag"></span>
-            </div>
-        `;
-
-        article.addEventListener('click', () => openStallModal(stall));
-        article.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                openStallModal(stall);
-            }
+    function renderMarketStalls() {
+        stallElements.clear();
+        document.querySelectorAll('[data-zone-col]').forEach((col) => {
+            col.innerHTML = '';
         });
 
-        col.appendChild(article);
-        stallElements.set(stall.id, article);
-    });
+        const activeStalls = getActiveStalls();
+        activeStalls.forEach((stall) => {
+            const col = document.querySelector(`[data-zone-col="${stall.zone}-${stall.side}"]`);
+            if (!col) return;
+
+            const article = document.createElement('article');
+            article.className = `stall-unit stall-${stall.side}`;
+            article.dataset.stallId = stall.id;
+            article.setAttribute('role', 'button');
+            article.setAttribute('tabindex', '0');
+
+            const smokeHtml = stall.smoke
+                ? `<div class="smoke-emitter" data-smoke-x="${stall.smoke.x}" data-smoke-y="${stall.smoke.y}"></div>`
+                : '';
+
+            article.innerHTML = `
+                ${smokeHtml}
+                <div class="stall-glow${stall.neon ? ' neon-glow' : ''}"></div>
+                <img src="${stall.svg}" alt="${stall.name} Stall" class="stall-img">
+                <div class="stall-badge">
+                    <span class="stall-name"></span>
+                    <span class="stall-tag"></span>
+                </div>
+            `;
+
+            article.addEventListener('click', () => openStallModal(stall));
+            article.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    openStallModal(stall);
+                }
+            });
+
+            col.appendChild(article);
+            stallElements.set(stall.id, article);
+        });
+
+        // Rebind smoke emitter positions for the newly rendered stalls
+        smokeEmitters = Array.from(document.querySelectorAll('.smoke-emitter'));
+        smokeEmitters.forEach((emitter) => {
+            emitter.style.left = emitter.getAttribute('data-smoke-x') || '50%';
+            emitter.style.top = emitter.getAttribute('data-smoke-y') || '50%';
+        });
+
+        refreshStallBadges();
+    }
 
     function refreshStallBadges() {
         const ui = getUI();
-        STALLS.forEach((stall) => {
+        getActiveStalls().forEach((stall) => {
             const article = stallElements.get(stall.id);
             if (!article) return;
             const loc = getLocalizedStall(stall);
@@ -814,13 +956,26 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ==========================================
-    // 2. WALLET (STRICT RM50) & RECEIPT CART STATE
+    // 2. WALLET (STRICT RM50 PER MARKET) & RECEIPT CART STATE
     // ==========================================
     const INITIAL_BUDGET = 50;
-    let walletRM = INITIAL_BUDGET;
+    const marketState = {
+        pasar: { walletRM: INITIAL_BUDGET, bagItems: [] },
+        ramadhan: { walletRM: INITIAL_BUDGET, bagItems: [] }
+    };
+    let walletRM = marketState[currentMarket].walletRM;
+    let bagItems = marketState[currentMarket].bagItems;
     const receiptNo = `PM-${new Date().getFullYear()}-${String(Math.floor(1000 + Math.random() * 9000))}`;
-    // Each entry: { stallId, stallName, emoji, flavor, unit, unitPrice, qty }
-    const bagItems = [];
+
+    function syncActiveMarketStateRef() {
+        walletRM = marketState[currentMarket].walletRM;
+        bagItems = marketState[currentMarket].bagItems;
+    }
+
+    function saveActiveWallet(newVal) {
+        walletRM = roundMoney(newVal);
+        marketState[currentMarket].walletRM = walletRM;
+    }
 
     let toastTimer = null;
     function showPlayerToast(message) {
@@ -888,7 +1043,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const ui = getUI();
         const isPersonal = bagItems.length > 0;
-        const activeItems = isPersonal ? bagItems : SAMPLE_RM50_BASKET;
+        const sampleBasket = currentMarket === 'ramadhan' && RAMADHAN
+            ? RAMADHAN.sampleBasket
+            : SAMPLE_RM50_BASKET;
+        const discounts = currentMarket === 'ramadhan' && RAMADHAN
+            ? RAMADHAN.discounts2016
+            : DISCOUNT_2016_BY_STALL;
+        const activeItems = isPersonal ? bagItems : sampleBasket;
 
         let nowTotal = 0;
         let pastTotal = 0;
@@ -896,7 +1057,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const rowsHtml = activeItems
             .map((rawItem) => {
                 const item = getLocalizedItem(rawItem);
-                const discountRate = DISCOUNT_2016_BY_STALL[item.stallId] ?? 0.22;
+                const discountRate = discounts[item.stallId] ?? 0.22;
                 const itemNowTotal = roundMoney(item.unitPrice * item.qty);
                 const itemPastTotal = roundMoney(itemNowTotal * (1 - discountRate));
                 const saved = roundMoney(itemNowTotal - itemPastTotal);
@@ -1010,13 +1171,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // ==========================================
     // 4. LIVE SMOKE ANIMATION FROM GRILL & WOK STALLS
     // ==========================================
-    const smokeEmitters = document.querySelectorAll('.smoke-emitter');
-
-    smokeEmitters.forEach((emitter) => {
-        emitter.style.left = emitter.getAttribute('data-smoke-x') || '50%';
-        emitter.style.top = emitter.getAttribute('data-smoke-y') || '50%';
-    });
-
     function spawnSmokePuffs() {
         smokeEmitters.forEach((emitter) => {
             const rect = emitter.getBoundingClientRect();
@@ -1035,7 +1189,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     setInterval(spawnSmokePuffs, 520);
-    spawnSmokePuffs();
 
     // ==========================================
     // 5. DENSE CROWDED PASAR MALAM SHOPPERS (56 NPCs)
@@ -1050,6 +1203,9 @@ document.addEventListener('DOMContentLoaded', () => {
     ];
 
     function getNpcPhrases() {
+        if (currentMarket === 'ramadhan' && RAMADHAN?.npcPhrases) {
+            return RAMADHAN.npcPhrases[currentLang] || RAMADHAN.npcPhrases.original;
+        }
         return I18N.npcPhrases[currentLang] || I18N.npcPhrases.original;
     }
 
@@ -1323,7 +1479,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const total = roundMoney(opt.price * qty);
             if (walletRM < total) return;
 
-            walletRM = roundMoney(walletRM - total);
+            saveActiveWallet(walletRM - total);
 
             // Merge if exact same stall + optionIndex already in receipt
             const existing = bagItems.find(
@@ -1474,7 +1630,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!removed) return;
                 const locRemoved = getLocalizedItem(removed);
                 const refund = roundMoney(removed.unitPrice * removed.qty);
-                walletRM = roundMoney(Math.min(INITIAL_BUDGET, walletRM + refund));
+                saveActiveWallet(Math.min(INITIAL_BUDGET, walletRM + refund));
                 bagItems.splice(idx, 1);
                 updateWalletUI();
                 showPlayerToast(ui.toastRefund(locRemoved.flavor, formatRM(refund)));
@@ -1501,235 +1657,94 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // ==========================================
-    // 8. REALISTIC PROCEDURAL PASAR MALAM AMBIENCE ENGINE
-    // (Crowd murmur + Charcoal grill sizzle + Portable generator hum + Distant wok clinks)
+    // 8. REAL MP3 AUDIO MIXER
+    // - Pasar Malam: "Pasar Malam Noise.mp3" only (normal speed, clear market bustle)
+    // - Bazaar Ramadhan: slower/softer "Pasar Malam Noise.mp3" + gentle "Hari Raya Song.mp3"
     // ==========================================
-    class PasarAmbienceEngine {
+    class MarketAudioMixer {
         constructor() {
-            this.ctx = null;
-            this.masterGain = null;
-            this.crowdGain = null;
-            this.sizzleGain = null;
-            this.genGain = null;
+            this.noise = new Audio(encodeURI('assets/Pasar Malam Noise.mp3'));
+            this.noise.loop = true;
+            this.noise.preload = 'auto';
+            this.noise.volume = 0;
+
+            this.raya = new Audio(encodeURI('assets/Hari Raya Song.mp3'));
+            this.raya.loop = true;
+            this.raya.preload = 'auto';
+            this.raya.volume = 0;
+
             this.isPlaying = false;
-            this.zone = 1;
-            this.cueTimer = null;
+            this._fadeTimers = new Map();
         }
 
-        _createPinkNoiseBuffer(ctx, durationSec = 5) {
-            const sampleRate = ctx.sampleRate;
-            const length = sampleRate * durationSec;
-            const buffer = ctx.createBuffer(2, length, sampleRate);
-            for (let ch = 0; ch < 2; ch++) {
-                const out = buffer.getChannelData(ch);
-                let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
-                for (let i = 0; i < length; i++) {
-                    const white = Math.random() * 2 - 1;
-                    b0 = 0.99886 * b0 + white * 0.0555179;
-                    b1 = 0.99332 * b1 + white * 0.0750759;
-                    b2 = 0.96900 * b2 + white * 0.1538520;
-                    b3 = 0.86650 * b3 + white * 0.3104856;
-                    b4 = 0.55000 * b4 + white * 0.5329522;
-                    b5 = -0.7616 * b5 - white * 0.0168980;
-                    out[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.06;
-                    b6 = white * 0.115926;
-                }
+        _fadeTo(audioEl, targetVol, durationMs = 550, pauseAtZero = false) {
+            if (this._fadeTimers.has(audioEl)) {
+                clearInterval(this._fadeTimers.get(audioEl));
             }
-            return buffer;
-        }
+            const startVol = audioEl.volume;
+            const steps = Math.max(1, Math.round(durationMs / 30));
+            let step = 0;
 
-        _createCrackleBuffer(ctx, durationSec = 4) {
-            const length = ctx.sampleRate * durationSec;
-            const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
-            for (let ch = 0; ch < 2; ch++) {
-                const out = buffer.getChannelData(ch);
-                for (let i = 0; i < length; i++) {
-                    // Fine steady sizzle + sparse hot-oil crackle pops
-                    const base = (Math.random() * 2 - 1) * 0.16;
-                    const pop = Math.random() < 0.0022 ? (Math.random() * 2 - 1) * 0.95 : 0;
-                    out[i] = base + pop;
+            const timer = setInterval(() => {
+                step++;
+                const t = Math.min(1, step / steps);
+                audioEl.volume = Math.max(0, Math.min(1, startVol + (targetVol - startVol) * t));
+                if (t >= 1) {
+                    clearInterval(timer);
+                    this._fadeTimers.delete(audioEl);
+                    if (pauseAtZero && targetVol <= 0.001) {
+                        audioEl.pause();
+                    }
                 }
-            }
-            return buffer;
+            }, 30);
+
+            this._fadeTimers.set(audioEl, timer);
         }
 
-        _initGraph() {
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            const ctx = new AudioCtx();
-            this.ctx = ctx;
+        applyModeMix(mode) {
+            if (!this.isPlaying) return;
 
-            const master = ctx.createGain();
-            master.gain.value = 0.0001;
-            master.connect(ctx.destination);
-            this.masterGain = master;
+            if (mode === 'ramadhan') {
+                // Slower & softer Pasar Malam background noise + gentle Hari Raya song (non-overpowering)
+                this.noise.playbackRate = 0.92;
+                this.noise.play().catch(() => {});
+                this._fadeTo(this.noise, 0.24, 600, false);
 
-            // --- Layer 1: Warm Bustling Crowd Murmur (Dual Formant Bands + LFO Swell) ---
-            const pinkBuf = this._createPinkNoiseBuffer(ctx, 6);
-            const crowdGain = ctx.createGain();
-            crowdGain.gain.value = 0.55;
-            crowdGain.connect(master);
-            this.crowdGain = crowdGain;
-
-            const crowdSrc1 = ctx.createBufferSource();
-            crowdSrc1.buffer = pinkBuf;
-            crowdSrc1.loop = true;
-            const formantLow = ctx.createBiquadFilter();
-            formantLow.type = 'bandpass';
-            formantLow.frequency.value = 480;
-            formantLow.Q.value = 1.1;
-            crowdSrc1.connect(formantLow).connect(crowdGain);
-            crowdSrc1.start();
-
-            const crowdSrc2 = ctx.createBufferSource();
-            crowdSrc2.buffer = pinkBuf;
-            crowdSrc2.loop = true;
-            const formantMid = ctx.createBiquadFilter();
-            formantMid.type = 'bandpass';
-            formantMid.frequency.value = 1150;
-            formantMid.Q.value = 1.6;
-            const crowdMidGain = ctx.createGain();
-            crowdMidGain.gain.value = 0.45;
-            // Gentle conversational crowd swell LFO
-            const swellLfo = ctx.createOscillator();
-            swellLfo.frequency.value = 0.22;
-            const swellDepth = ctx.createGain();
-            swellDepth.gain.value = 0.14;
-            swellLfo.connect(swellDepth).connect(crowdMidGain.gain);
-            swellLfo.start();
-            crowdSrc2.connect(formantMid).connect(crowdMidGain).connect(crowdGain);
-            crowdSrc2.start(0, 1.7);
-
-            // --- Layer 2: Charcoal Grill & Frying Wok Sizzle ---
-            const crackleBuf = this._createCrackleBuffer(ctx, 4);
-            const sizzleSrc = ctx.createBufferSource();
-            sizzleSrc.buffer = crackleBuf;
-            sizzleSrc.loop = true;
-            const sizzleFilter = ctx.createBiquadFilter();
-            sizzleFilter.type = 'bandpass';
-            sizzleFilter.frequency.value = 4600;
-            sizzleFilter.Q.value = 0.7;
-            const sizzleGain = ctx.createGain();
-            sizzleGain.gain.value = 0.24;
-            sizzleSrc.connect(sizzleFilter).connect(sizzleGain).connect(master);
-            sizzleSrc.start();
-            this.sizzleGain = sizzleGain;
-
-            // --- Layer 3: Classic Distant Pasar Malam Portable Generator Hum ---
-            const genGain = ctx.createGain();
-            genGain.gain.value = 0.045;
-            const genLp = ctx.createBiquadFilter();
-            genLp.type = 'lowpass';
-            genLp.frequency.value = 230;
-            genLp.connect(genGain).connect(master);
-
-            const genOsc1 = ctx.createOscillator();
-            genOsc1.type = 'sawtooth';
-            genOsc1.frequency.value = 104;
-            const genOsc2 = ctx.createOscillator();
-            genOsc2.type = 'triangle';
-            genOsc2.frequency.value = 52;
-            genOsc1.connect(genLp);
-            genOsc2.connect(genLp);
-            genOsc1.start();
-            genOsc2.start();
-            this.genGain = genGain;
-        }
-
-        _triggerStreetCue() {
-            if (!this.isPlaying || !this.ctx) return;
-            const ctx = this.ctx;
-            const now = ctx.currentTime;
-
-            if (this.zone === 1 && Math.random() < 0.65) {
-                // Distant metallic wok spatula clink ("ketang-ketang" char kuey teow / ramly griddle)
-                const clinkCount = 1 + Math.floor(Math.random() * 2);
-                for (let i = 0; i < clinkCount; i++) {
-                    const t = now + i * (0.14 + Math.random() * 0.08);
-                    const osc = ctx.createOscillator();
-                    const g = ctx.createGain();
-                    osc.type = 'triangle';
-                    osc.frequency.setValueAtTime(1650 + Math.random() * 520, t);
-                    osc.frequency.exponentialRampToValueAtTime(920, t + 0.09);
-                    g.gain.setValueAtTime(0.0001, t);
-                    g.gain.linearRampToValueAtTime(0.032, t + 0.006);
-                    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
-                    osc.connect(g).connect(this.masterGain);
-                    osc.start(t);
-                    osc.stop(t + 0.12);
-                }
+                this.raya.playbackRate = 1.0;
+                this.raya.play().catch(() => {});
+                this._fadeTo(this.raya, 0.34, 700, false);
             } else {
-                // Soft distant chatter voice swell (formant-filtered short murmur burst)
-                const dur = 0.45 + Math.random() * 0.65;
-                const buf = this._createPinkNoiseBuffer(ctx, 1);
-                const src = ctx.createBufferSource();
-                src.buffer = buf;
-                const bp = ctx.createBiquadFilter();
-                bp.type = 'bandpass';
-                bp.frequency.value = 600 + Math.random() * 750;
-                bp.Q.value = 3.2;
-                const g = ctx.createGain();
-                g.gain.setValueAtTime(0.0001, now);
-                g.gain.linearRampToValueAtTime(0.18, now + dur * 0.35);
-                g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-                src.connect(bp).connect(g).connect(this.masterGain);
-                src.start(now);
-                src.stop(now + dur + 0.05);
+                // Pure authentic Pasar Malam bustle
+                this.noise.playbackRate = 1.0;
+                this.noise.play().catch(() => {});
+                this._fadeTo(this.noise, 0.65, 550, false);
+
+                this._fadeTo(this.raya, 0, 450, true);
             }
-
-            this.cueTimer = setTimeout(() => this._triggerStreetCue(), 1100 + Math.random() * 2300);
         }
 
-        setZone(zoneNum) {
-            this.zone = zoneNum;
-            if (!this.isPlaying || !this.ctx) return;
-            const now = this.ctx.currentTime;
-            // Zone 1: rich grill sizzle; Zone 2: denser crowd murmur; Zone 3: open evening bazaar
-            const sizzleTarget = zoneNum === 1 ? 0.28 : zoneNum === 2 ? 0.07 : 0.10;
-            const crowdTarget = zoneNum === 1 ? 0.56 : zoneNum === 2 ? 0.64 : 0.52;
-            const genTarget = zoneNum === 3 ? 0.055 : 0.042;
-
-            this.sizzleGain.gain.cancelScheduledValues(now);
-            this.sizzleGain.gain.linearRampToValueAtTime(sizzleTarget, now + 0.8);
-            this.crowdGain.gain.cancelScheduledValues(now);
-            this.crowdGain.gain.linearRampToValueAtTime(crowdTarget, now + 0.8);
-            this.genGain.gain.cancelScheduledValues(now);
-            this.genGain.gain.linearRampToValueAtTime(genTarget, now + 0.8);
-        }
-
-        start() {
-            if (!this.ctx) this._initGraph();
-            if (this.ctx.state === 'suspended') this.ctx.resume();
+        start(mode) {
             this.isPlaying = true;
-            const now = this.ctx.currentTime;
-            this.masterGain.gain.cancelScheduledValues(now);
-            this.masterGain.gain.setValueAtTime(Math.max(this.masterGain.gain.value, 0.0001), now);
-            this.masterGain.gain.linearRampToValueAtTime(0.45, now + 0.55);
-            this.setZone(currentZoneNum);
-            clearTimeout(this.cueTimer);
-            this.cueTimer = setTimeout(() => this._triggerStreetCue(), 900);
+            this.applyModeMix(mode);
         }
 
         stop() {
             this.isPlaying = false;
-            clearTimeout(this.cueTimer);
-            if (!this.ctx || !this.masterGain) return;
-            const now = this.ctx.currentTime;
-            this.masterGain.gain.cancelScheduledValues(now);
-            this.masterGain.gain.setValueAtTime(this.masterGain.gain.value, now);
-            this.masterGain.gain.linearRampToValueAtTime(0.0001, now + 0.35);
+            this._fadeTo(this.noise, 0, 350, true);
+            this._fadeTo(this.raya, 0, 350, true);
         }
 
-        toggle() {
+        toggle(mode) {
             if (this.isPlaying) {
                 this.stop();
                 return false;
             }
-            this.start();
+            this.start(mode);
             return true;
         }
     }
 
-    ambienceEngine = new PasarAmbienceEngine();
+    ambienceEngine = new MarketAudioMixer();
 
     function syncSoundButtonUI() {
         const ui = getUI();
@@ -1742,14 +1757,123 @@ document.addEventListener('DOMContentLoaded', () => {
 
     ambientSoundBtn.addEventListener('click', () => {
         const ui = getUI();
-        const playing = ambienceEngine.toggle();
+        const playing = ambienceEngine.toggle(currentMarket);
         syncSoundButtonUI();
         showPlayerToast(playing ? ui.toastSoundOn : ui.toastSoundOff);
     });
 
     // ==========================================
-    // 9. 4-LANGUAGE SWITCHER (ORIGINAL / BM / EN / KO)
+    // 9. MARKET MODE SWITCHER (PASAR MALAM <-> BAZAAR RAMADHAN) & 4-LANGUAGE SWITCHER
     // ==========================================
+    function syncMarketChrome() {
+        const ui = getUI();
+        const isRamadhan = currentMarket === 'ramadhan';
+
+        document.body.classList.toggle('mode-ramadhan', isRamadhan);
+        document.body.classList.toggle('mode-pasar', !isRamadhan);
+
+        // Hero title, stamp & horizon silhouettes
+        if (heroTitleEl) heroTitleEl.textContent = ui.heroTitle;
+        if (heroTextEl) heroTextEl.innerHTML = ui.heroText;
+        if (heroStampEl) {
+            heroStampEl.textContent = isRamadhan
+                ? 'RAMADHAN • RM50 • 26 STALLS'
+                : 'RM50 CHALLENGE • 26 STALLS';
+        }
+        if (hudTitleEl) hudTitleEl.textContent = ui.hudTitle || ui.heroTitle;
+        if (footerLogoEl) footerLogoEl.textContent = ui.hudTitle || ui.heroTitle;
+
+        if (horizonLeft1 && horizonLeft2 && horizonRight1 && horizonRight2) {
+            if (isRamadhan) {
+                horizonLeft1.src = 'assets/stall-lemang.svg';
+                horizonLeft2.src = 'assets/stall-baju-raya.svg';
+                horizonRight2.src = 'assets/stall-air-balang.svg';
+                horizonRight1.src = 'assets/stall-mercun.svg';
+            } else {
+                horizonLeft1.src = 'assets/stall-satay.svg';
+                horizonLeft2.src = 'assets/stall-apam-balik.svg';
+                horizonRight2.src = 'assets/stall-air-balang.svg';
+                horizonRight1.src = 'assets/stall-durian.svg';
+            }
+        }
+
+        // Update hero tabs & top quick-switch button
+        marketTabBtns.forEach((btn) => {
+            btn.classList.toggle('active', btn.dataset.market === currentMarket);
+        });
+
+        if (quickModeIcon && quickModeLabel) {
+            if (isRamadhan) {
+                quickModeIcon.textContent = '🏮';
+                quickModeLabel.textContent = ui.pillPasarMalam.replace(/^[^\s]+\s*/, '');
+            } else {
+                quickModeIcon.textContent = '🌙';
+                quickModeLabel.textContent = ui.pillRamadhan.replace(/^[^\s]+\s*/, '');
+            }
+        }
+
+        // Update Hero Marquee Ticker & Animated Horizon Walker Bubbles
+        if (heroMarqueeTrack) {
+            const featured = getActiveStalls().slice(0, 10).map((s) => {
+                const loc = getLocalizedStall(s);
+                return `<span>${s.emoji} ${loc.name.toUpperCase()}</span>`;
+            }).join('<span>•</span>');
+            heroMarqueeTrack.innerHTML = `${featured}<span>•</span>${featured}`;
+        }
+
+        const phrases = getNpcPhrases();
+        if (heroBubble1) heroBubble1.textContent = phrases[0] || 'Satay 10 cucuk!';
+        if (heroBubble2) heroBubble2.textContent = phrases[1] || 'RM50 cukup tak?';
+    }
+
+    function applyMarketMode(mode, notify = false) {
+        if (mode !== 'pasar' && mode !== 'ramadhan') mode = 'pasar';
+        currentMarket = mode;
+        localStorage.setItem('pasarMalamMarket', mode);
+        minutes = mode === 'ramadhan' ? 45 : 30;
+
+        syncActiveMarketStateRef();
+        renderOverheadLights();
+        renderMarketStalls();
+        syncMarketChrome();
+        updateWalletUI();
+        updateClockText();
+        updateZoneText(currentZoneNum);
+        syncSoundButtonUI();
+
+        // Update NPC chatter for active market
+        const phrases = getNpcPhrases();
+        npcs.forEach((npc, idx) => {
+            npc.chat.textContent = phrases[idx % phrases.length];
+        });
+
+        // Crossfade MP3 audio mix automatically if ambience is playing
+        if (ambienceEngine) {
+            ambienceEngine.applyModeMix(mode);
+        }
+
+        if (notify) {
+            const ui = getUI();
+            showPlayerToast(mode === 'ramadhan' ? `🌙 ${ui.heroTitle}` : `🏮 ${ui.heroTitle}`);
+        }
+    }
+
+    marketTabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const chosen = btn.dataset.market;
+            if (chosen && chosen !== currentMarket) {
+                applyMarketMode(chosen, true);
+            }
+        });
+    });
+
+    if (quickModeBtn) {
+        quickModeBtn.addEventListener('click', () => {
+            const next = currentMarket === 'pasar' ? 'ramadhan' : 'pasar';
+            applyMarketMode(next, true);
+        });
+    }
+
     function applyLanguage(lang, notify = false) {
         if (!I18N.ui[lang]) lang = 'original';
         currentLang = lang;
@@ -1761,7 +1885,6 @@ document.addEventListener('DOMContentLoaded', () => {
         document.documentElement.lang = lang === 'original' ? 'ms' : lang;
         document.title = ui.pageTitle;
 
-        // Update top dropdown label & active state
         langCurrentFlag.textContent = meta.flag;
         langCurrentLabel.textContent = meta.label;
         langMenu.querySelectorAll('.lang-option').forEach((optBtn) => {
@@ -1770,7 +1893,6 @@ document.addEventListener('DOMContentLoaded', () => {
             optBtn.setAttribute('aria-selected', String(isActive));
         });
 
-        // Update static i18n text & html nodes
         document.querySelectorAll('[data-i18n]').forEach((el) => {
             const key = el.getAttribute('data-i18n');
             if (typeof ui[key] === 'string') {
@@ -1787,13 +1909,13 @@ document.addEventListener('DOMContentLoaded', () => {
         bagBtn.setAttribute('title', ui.bagTitle);
         infoBtn.setAttribute('title', ui.infoTitle);
 
+        syncMarketChrome();
         syncSoundButtonUI();
         refreshStallBadges();
         updateClockText();
         updateZoneText(currentZoneNum);
         updatePriceComparison();
 
-        // Refresh visible NPC chatter bubbles immediately
         const phrases = getNpcPhrases();
         npcs.forEach((npc, idx) => {
             npc.chat.textContent = phrases[idx % phrases.length];
@@ -1827,12 +1949,32 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Apply initial saved or default ('original') language on boot
+    // Boot initial market & language cleanly
+    applyMarketMode(currentMarket, false);
     applyLanguage(currentLang, false);
+    spawnSmokePuffs();
 
     // ==========================================
-    // 10. LIVE PASAR MALAM CLOCK
+    // 10. BOTTOM SECTION SCROLL-REVEAL ANIMATIONS & LIVE CLOCK
     // ==========================================
+    const revealEls = document.querySelectorAll('.reveal-el');
+    if ('IntersectionObserver' in window) {
+        const revealObs = new IntersectionObserver(
+            (entries) => {
+                entries.forEach((entry) => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('is-visible');
+                        revealObs.unobserve(entry.target);
+                    }
+                });
+            },
+            { threshold: 0.14 }
+        );
+        revealEls.forEach((el) => revealObs.observe(el));
+    } else {
+        revealEls.forEach((el) => el.classList.add('is-visible'));
+    }
+
     setInterval(() => {
         minutes = (minutes + 1) % 60;
         updateClockText();

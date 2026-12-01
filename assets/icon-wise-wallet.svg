@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="64" height="64" shape-rendering="crispEdges">
+  <!-- Pixel Wise Spending: RM50 Wallet & Sparkle Coin -->
+  <rect x="2" y="5" width="12" height="9" fill="#07090e"/>
+  <rect x="3" y="6" width="10" height="7" fill="#92400e"/>
+  <rect x="3" y="6" width="10" height="2" fill="#b45309"/>
+  <!-- Wallet Clasp -->
+  <rect x="10" y="8" width="4" height="3" fill="#07090e"/>
+  <rect x="11" y="9" width="2" height="1" fill="#facc15"/>
+  <!-- Peeking RM50 Note -->
+  <rect x="4" y="3" width="7" height="3" fill="#07090e"/>
+  <rect x="5" y="4" width="5" height="2" fill="#14b8a6"/>
+  <rect x="6" y="4" width="3" height="1" fill="#99f6e4"/>
+  <!-- Bright Gold Coin Sparkle -->
+  <rect x="11" y="2" width="3" height="3" fill="#facc15"/>
+  <rect x="12" y="2" width="1" height="1" fill="#fef9c3"/>
+</svg>

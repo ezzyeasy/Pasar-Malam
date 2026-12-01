@@ -8,15 +8,20 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Galada&family=Noto+Sans+KR:wght@400;500;700&family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Galada&family=Noto+Sans+KR:wght@400;500;700&family=Prompt:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Silkscreen:wght@400;700&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
 </head>
 
-<body>
-    <!-- Always-Accessible Floating Top Controls (Realistic Pasar Ambience + 4-Language Switcher) -->
+<body class="mode-pasar">
+    <!-- Always-Accessible Floating Top Pixel Controls (Quick Market Switch + Audio + 4 Languages) -->
     <div class="top-controls" id="top-controls">
-        <button type="button" class="control-pill sound-pill" id="ambient-sound-btn" aria-pressed="false" title="Toggle Realistic Pasar Malam Ambience">
+        <button type="button" class="pixel-btn control-btn mode-quick-btn" id="quick-mode-btn" title="Switch Pasar Malam / Bazaar Ramadhan">
+            <span id="quick-mode-icon">🌙</span>
+            <span id="quick-mode-label">Bazaar Ramadhan</span>
+        </button>
+
+        <button type="button" class="pixel-btn control-btn sound-btn" id="ambient-sound-btn" aria-pressed="false" title="Toggle Pasar Malam Ambience">
             <span class="sound-eq" aria-hidden="true">
                 <span></span><span></span><span></span>
             </span>
@@ -25,14 +30,14 @@
         </button>
 
         <div class="lang-switcher" id="lang-switcher">
-            <button type="button" class="control-pill lang-pill" id="lang-toggle-btn" aria-haspopup="listbox" aria-expanded="false">
+            <button type="button" class="pixel-btn control-btn lang-btn" id="lang-toggle-btn" aria-haspopup="listbox" aria-expanded="false">
                 <span id="lang-current-flag">🇲🇾</span>
                 <span id="lang-current-label">Original</span>
                 <span class="lang-caret">▾</span>
             </button>
-            <div class="lang-menu" id="lang-menu" role="listbox" hidden>
+            <div class="pixel-panel lang-menu" id="lang-menu" role="listbox" hidden>
                 <button type="button" class="lang-option active" data-lang="original" role="option" aria-selected="true">
-                    <span>🇲🇾 Original</span><small>Mix</small>
+                    <span>🇲🇾 Original</span><small>ORI</small>
                 </button>
                 <button type="button" class="lang-option" data-lang="ms" role="option" aria-selected="false">
                     <span>🇲🇾 Bahasa Melayu</span><small>BM</small>
@@ -47,60 +52,120 @@
         </div>
     </div>
 
-    <!-- Hero Section -->
+    <!-- Hero Section (Lively Retro Pixel Night-Market Title Screen) -->
     <section class="hero" id="hero">
-        <!-- Crisp Blinking Pixel-Art Entrance Fairy Lights -->
+        <!-- Twinkling Pixel Night Sky, Crescent Moon & Drifting Clouds -->
+        <div class="hero-sky" aria-hidden="true">
+            <span class="sky-star" style="top: 14%; left: 10%; animation-delay: 0s;"></span>
+            <span class="sky-star" style="top: 22%; left: 22%; animation-delay: 0.9s;"></span>
+            <span class="sky-star" style="top: 12%; left: 34%; animation-delay: 1.7s;"></span>
+            <span class="sky-star" style="top: 19%; left: 66%; animation-delay: 0.4s;"></span>
+            <span class="sky-star" style="top: 13%; left: 79%; animation-delay: 1.2s;"></span>
+            <span class="sky-star" style="top: 26%; left: 90%; animation-delay: 2.0s;"></span>
+            <span class="sky-star" style="top: 34%; left: 15%; animation-delay: 1.5s;"></span>
+            <span class="sky-star" style="top: 36%; left: 84%; animation-delay: 0.6s;"></span>
+
+            <!-- Crisp Pixel-Art Crescent Moon -->
+            <svg class="hero-pixel-moon" viewBox="0 0 16 16" shape-rendering="crispEdges">
+                <rect x="6" y="2" width="5" height="2" fill="#fde047"/>
+                <rect x="4" y="4" width="4" height="2" fill="#fde047"/>
+                <rect x="3" y="6" width="3" height="4" fill="#facc15"/>
+                <rect x="4" y="10" width="4" height="2" fill="#fde047"/>
+                <rect x="6" y="12" width="5" height="2" fill="#facc15"/>
+                <rect x="11" y="4" width="2" height="1" fill="#fef9c3"/>
+                <rect x="12" y="3" width="1" height="3" fill="#fef9c3"/>
+            </svg>
+
+            <!-- Drifting Pixel Clouds -->
+            <div class="hero-cloud cloud-1"></div>
+            <div class="hero-cloud cloud-2"></div>
+        </div>
+
+        <!-- Crisp Blinking Overhead Pixel Lights (Bulbs for Pasar Malam / Ketupat & Stars for Bazaar Ramadhan) -->
         <div class="hero-fairy-wrap" id="hero-fairy-wrap" aria-hidden="true"></div>
 
-        <!-- Subtle Pixel-Art Market Horizon Silhouettes -->
+        <!-- Floating Pixel Lantern Sparks / Fireflies -->
+        <div class="hero-sparks" aria-hidden="true">
+            <span class="spark" style="left: 12%; animation-delay: 0s;"></span>
+            <span class="spark" style="left: 24%; animation-delay: 1.4s;"></span>
+            <span class="spark" style="left: 38%; animation-delay: 0.7s;"></span>
+            <span class="spark" style="left: 62%; animation-delay: 2.1s;"></span>
+            <span class="spark" style="left: 76%; animation-delay: 0.4s;"></span>
+            <span class="spark" style="left: 88%; animation-delay: 1.8s;"></span>
+        </div>
+
+        <!-- Lively Pixel-Art Market Entrance Scene at Bottom Horizon -->
         <div class="hero-horizon" aria-hidden="true">
-            <img src="assets/stall-satay.svg" alt="" class="horizon-stall horizon-left-1">
-            <img src="assets/stall-apam-balik.svg" alt="" class="horizon-stall horizon-left-2">
-            <img src="assets/stall-air-balang.svg" alt="" class="horizon-stall horizon-right-2">
-            <img src="assets/stall-durian.svg" alt="" class="horizon-stall horizon-right-1">
+            <!-- Pixelated Malaysian Red-White Curb Strip -->
+            <div class="hero-road-strip"></div>
+
+            <!-- Horizon Stalls + Live Rising Pixel Charcoal Smoke -->
+            <div class="horizon-stall-wrap horizon-left-1">
+                <span class="hero-smoke" style="left: 68%; top: 34%; animation-delay: 0s;"></span>
+                <span class="hero-smoke" style="left: 74%; top: 38%; animation-delay: 1.2s;"></span>
+                <img src="assets/stall-satay.svg" alt="" class="horizon-stall-img" id="horizon-left-1">
+            </div>
+            <div class="horizon-stall-wrap horizon-left-2">
+                <img src="assets/stall-apam-balik.svg" alt="" class="horizon-stall-img" id="horizon-left-2">
+            </div>
+            <div class="horizon-stall-wrap horizon-right-2">
+                <img src="assets/stall-air-balang.svg" alt="" class="horizon-stall-img" id="horizon-right-2">
+            </div>
+            <div class="horizon-stall-wrap horizon-right-1">
+                <span class="hero-smoke" style="left: 36%; top: 32%; animation-delay: 0.6s;"></span>
+                <img src="assets/stall-durian.svg" alt="" class="horizon-stall-img" id="horizon-right-1">
+            </div>
+
+            <!-- Animated Hero Walkers Strolling Past Each Other -->
+            <div class="hero-walker walker-main">
+                <div class="hero-walker-wallet">RM50</div>
+                <img src="assets/player-front.svg" alt="" class="hero-walker-sprite">
+            </div>
+            <div class="hero-walker walker-npc-1">
+                <div class="hero-walker-bubble" id="hero-bubble-1">Satay 10 cucuk!</div>
+                <img src="assets/npc-1.svg" alt="" class="hero-walker-sprite small">
+            </div>
+            <div class="hero-walker walker-npc-2">
+                <div class="hero-walker-bubble" id="hero-bubble-2">RM50 cukup tak?</div>
+                <img src="assets/npc-4.svg" alt="" class="hero-walker-sprite small">
+            </div>
         </div>
 
         <div class="hero-content">
-            <span class="hero-eyebrow" data-i18n="heroEyebrow">🇲🇾 MALAYSIAN NIGHT MARKET INTERACTIVE EXPERIENCE</span>
-            <h1 class="hero-title" data-i18n="heroTitle">Pasar Malam</h1>
-            <p class="hero-text" data-i18n-html="heroText">
-                Step through the glowing canopies, weave past bustling shoppers, and see how far
-                <strong>RM50</strong> really stretches across Malaysia's favourite night market today — and 10 years ago.
+            <!-- Shimmering Pixel Malaysian RM50 Banknote Badge -->
+            <div class="hero-rm50-note" aria-hidden="true">
+                <span class="note-stripe"></span>
+                <span class="note-val">RM50</span>
+                <span class="note-sub">MALAYSIA</span>
+            </div>
+
+            <div class="hero-title-wrap">
+                <h1 class="hero-title" id="hero-title">Pasar Malam</h1>
+                <div class="hero-pixel-stamp" id="hero-pixel-stamp">RM50 CHALLENGE • 26 STALLS</div>
+            </div>
+
+            <p class="hero-text" id="hero-text" data-i18n-html="heroText">
+                RM50 in your pocket. 26 packed stalls ahead. How far does it stretch today?
             </p>
 
-            <!-- Key Experience Highlights -->
-            <div class="hero-stats" aria-label="Experience highlights">
-                <div class="hero-stat">
-                    <span class="hero-stat-num">RM50</span>
-                    <span class="hero-stat-label" data-i18n="statBudget">Fixed Budget</span>
-                </div>
-                <div class="hero-stat">
-                    <span class="hero-stat-num">26</span>
-                    <span class="hero-stat-label" data-i18n="statStalls">Single-Item Stalls</span>
-                </div>
-                <div class="hero-stat">
-                    <span class="hero-stat-num">2016 vs 2026</span>
-                    <span class="hero-stat-label" data-i18n="statCompare">Price Comparison</span>
-                </div>
+            <!-- Two Playable Pixel Market Switcher Buttons (Pasar Malam & Bazaar Ramadhan ONLY) -->
+            <div class="hero-pills" role="group" aria-label="Choose Market Mode">
+                <button type="button" class="pixel-btn market-tab active" data-market="pasar" id="tab-pasar">
+                    <span data-i18n="pillPasarMalam">🏮 Pasar Malam</span>
+                </button>
+                <button type="button" class="pixel-btn market-tab" data-market="ramadhan" id="tab-ramadhan">
+                    <span data-i18n="pillRamadhan">🌙 Bazaar Ramadhan</span>
+                </button>
             </div>
 
-            <!-- Pasar Mode Selection (UI Preview) -->
-            <div class="hero-selector-wrap">
-                <span class="hero-selector-label" data-i18n="selectMarket">SELECT MARKET EXPERIENCE</span>
-                <div class="hero-pills" role="group" aria-label="Choose a Pasar">
-                    <button type="button" class="hero-pill active" data-i18n="pillPasarMalam">🏮 Pasar Malam</button>
-                    <button type="button" class="hero-pill" data-i18n="pillRamadhan">🌙 Bazaar Ramadhan</button>
-                    <button type="button" class="hero-pill" data-i18n="pillTani">🌿 Pasar Tani</button>
-                    <button type="button" class="hero-pill" data-i18n="pillPagi">☀️ Pasar Pagi</button>
-                </div>
-            </div>
-
-            <!-- Primary CTA & Scroll Cue -->
+            <!-- Chunky Pixel Arcade CTA -->
             <div class="hero-actions">
-                <a href="#section-1" class="hero-cta" data-i18n="heroCta">Mula Jalan-Jalan ↓</a>
-                <div class="scroll-hint">
-                    <span data-i18n="scrollHint">or scroll down to walk your character into the market</span>
-                </div>
+                <a href="#section-1" class="pixel-btn hero-cta" data-i18n="heroCta">Mula Jalan-Jalan ↓</a>
+            </div>
+
+            <!-- Retro Pixel Cravings Ticker Strip -->
+            <div class="hero-marquee" aria-hidden="true">
+                <div class="hero-marquee-track" id="hero-marquee-track"></div>
             </div>
         </div>
     </section>
@@ -126,12 +191,11 @@
             </div>
         </div>
 
-        <!-- Autonomous Crowded Pasar Malam Shoppers Container -->
+        <!-- Autonomous Crowded Shoppers Container -->
         <div class="crowd-layer" id="crowd-layer" aria-hidden="true"></div>
 
-        <!-- SECTION 1: ZONE 1 • STREET FOOD & AIR BALANG (10 Single-Item Stalls) -->
+        <!-- SECTION 1: ZONE 1 (10 Single-Item Stalls) -->
         <section class="road-section" id="section-1" data-zone="Zone 1 • Street Food &amp; Air Balang">
-            <!-- Outer Flank Props (Fills wide/projector screens with bustling backdrop) -->
             <div class="outer-props" aria-hidden="true">
                 <img src="assets/props-plants.svg" alt="" class="scenery-prop" style="top: 4%; left: 1%;">
                 <img src="assets/canopy-back-blue.svg" alt="" class="back-canopy" style="top: 10%; left: 3%;">
@@ -146,13 +210,11 @@
                 <img src="assets/props-plants.svg" alt="" class="scenery-prop" style="top: 86%; right: 1%;">
             </div>
 
-            <!-- Overhead Pixel-Art Street Lights (Drape above character) -->
             <div class="fairy-light-row" style="top: 2%;"></div>
             <div class="fairy-light-row" style="top: 35%;"></div>
             <div class="fairy-light-row" style="top: 68%;"></div>
             <div class="fairy-light-row" style="top: 97%;"></div>
 
-            <!-- Packed 2-Sided Market Street Corridor (Populated from STALLS catalog) -->
             <div class="street-corridor">
                 <div class="stall-col stall-col-left" data-zone-col="1-left"></div>
                 <div class="walkway-spacer" aria-hidden="true"></div>
@@ -160,7 +222,7 @@
             </div>
         </section>
 
-        <!-- SECTION 2: ZONE 2 • FASHION, BATIK & LOCAL GOODS (8 Single-Item Stalls) -->
+        <!-- SECTION 2: ZONE 2 (8 Single-Item Stalls) -->
         <section class="road-section" id="section-2" data-zone="Zone 2 • Fashion, Batik &amp; Goods">
             <div class="outer-props" aria-hidden="true">
                 <img src="assets/props-plants.svg" alt="" class="scenery-prop" style="top: 6%; left: 1%;">
@@ -188,7 +250,7 @@
             </div>
         </section>
 
-        <!-- SECTION 3: ZONE 3 • TROPICAL FRUITS, GAMES & HERITAGE (8 Single-Item Stalls) -->
+        <!-- SECTION 3: ZONE 3 (8 Single-Item Stalls) -->
         <section class="road-section" id="section-3" data-zone="Zone 3 • Fruits, Games &amp; Heritage">
             <div class="outer-props" aria-hidden="true">
                 <img src="assets/canopy-back-blue.svg" alt="" class="back-canopy" style="top: 10%; left: 3%;">
@@ -217,9 +279,8 @@
 
         <!-- Fixed HUD Overlay (Visible while exploring the market) -->
         <div class="market-hud" id="market-hud">
-            <!-- Bottom Left Title & Time -->
             <div class="hud-bottom-left">
-                <div class="hud-title">Pasar Malam</div>
+                <div class="hud-title" id="hud-title">Pasar Malam</div>
                 <div class="hud-meta">
                     <span id="hud-time">Friday | 19:30</span>
                     <span class="hud-divider">•</span>
@@ -227,39 +288,33 @@
                 </div>
             </div>
 
-            <!-- Bottom Right Shopping Bag (Old-School Receipt) & Info Buttons -->
             <div class="hud-bottom-right">
-                <button class="hud-bag-btn" id="bag-btn" title="Lihat Resit &amp; Beg Tapau Pasar Malam">
-                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#1d4ed8" stroke-width="2.2">
+                <button class="pixel-btn hud-bag-btn" id="bag-btn" title="Lihat Resit &amp; Beg Tapau Pasar Malam">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#1d4ed8" stroke-width="2.4">
                         <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
                         <line x1="3" y1="6" x2="21" y2="6"></line>
                         <path d="M16 10a4 4 0 0 1-8 0"></path>
                     </svg>
                     <span class="bag-count" id="bag-count">0</span>
                 </button>
-                <button class="hud-info-btn" id="info-btn" title="About Pasar Malam">
+                <button class="pixel-btn hud-info-btn" id="info-btn" title="About Pasar Malam">
                     i
                 </button>
             </div>
         </div>
     </main>
 
-    <!-- End of Pasar Malam: Price Comparison (Now vs 10 Years Ago) -->
+    <!-- End of Market: Price Comparison (Today vs 10 Years Ago — Pixel Boxes, No Repetitive AI Eyebrows) -->
     <section class="comparison-section" id="price-comparison" aria-labelledby="comparison-heading">
         <div class="comparison-container">
-            <div class="comparison-header">
-                <span class="comparison-eyebrow" data-i18n="compEyebrow">TAMAT LALUAN PASAR MALAM • 10-YEAR REALITY CHECK</span>
+            <div class="comparison-header reveal-el">
                 <h2 class="comparison-title" id="comparison-heading" data-i18n="compTitle">RM50 Today vs. 10 Years Ago</h2>
-                <p class="comparison-lead" data-i18n-html="compLead">
-                    In 2016, a single RM50 note felt like a feast at the Pasar Malam — typically
-                    <strong>10% to 30% cheaper</strong> than today's prices. Here's how your Pasar Malam haul compares across a decade.
-                </p>
-                <div class="comparison-mode-badge" id="comparison-mode-badge"></div>
+                <div class="pixel-tag comparison-mode-badge" id="comparison-mode-badge"></div>
             </div>
 
-            <!-- Live Side-by-Side Summary Cards -->
+            <!-- Animated Side-by-Side Pixel Summary Cards -->
             <div class="comparison-cards">
-                <article class="compare-card compare-past">
+                <article class="pixel-panel compare-card compare-past reveal-el" style="--delay: 0.06s;">
                     <div class="compare-year-tag" data-i18n="compTagPast">2016 • 10 YEARS AGO</div>
                     <div class="compare-amount" id="compare-past-total">RM0.00</div>
                     <p class="compare-sub" id="compare-past-note">Estimated 10%–30% lower per item</p>
@@ -269,12 +324,12 @@
                     <div class="compare-balance" id="compare-past-balance">Baki dari RM50: RM50.00</div>
                 </article>
 
-                <div class="compare-vs-badge" aria-hidden="true">VS</div>
+                <div class="pixel-btn compare-vs-badge reveal-el" style="--delay: 0.14s;" aria-hidden="true">VS</div>
 
-                <article class="compare-card compare-now">
+                <article class="pixel-panel compare-card compare-now reveal-el" style="--delay: 0.2s;">
                     <div class="compare-year-tag" data-i18n="compTagNow">2026 • TODAY</div>
                     <div class="compare-amount" id="compare-now-total">RM0.00</div>
-                    <p class="compare-sub" id="compare-now-note" data-i18n="compNowSub">Current Pasar Malam street price</p>
+                    <p class="compare-sub" id="compare-now-note" data-i18n="compNowSub">Current street price</p>
                     <div class="compare-bar-track">
                         <div class="compare-bar-fill now-fill" id="compare-now-bar" style="width: 0%;"></div>
                     </div>
@@ -282,11 +337,11 @@
                 </article>
             </div>
 
-            <!-- Purchasing Power Savings Highlight -->
-            <div class="savings-banner" id="savings-banner"></div>
+            <!-- Purchasing Power Savings Callout -->
+            <div class="pixel-panel savings-banner reveal-el" id="savings-banner"></div>
 
             <!-- Itemized 2016 vs 2026 Breakdown -->
-            <div class="breakdown-card">
+            <div class="pixel-panel breakdown-card reveal-el">
                 <div class="breakdown-header">
                     <h3 data-i18n="compTableTitle">Item-by-Item Price Comparison</h3>
                     <span class="breakdown-hint" id="breakdown-hint">Based on your RM50 basket</span>
@@ -306,45 +361,50 @@
                     </table>
                 </div>
                 <div class="breakdown-actions">
-                    <button type="button" class="compare-action-btn primary" id="open-receipt-from-compare" data-i18n="compBtnReceipt">
+                    <button type="button" class="pixel-btn compare-action-btn primary" id="open-receipt-from-compare" data-i18n="compBtnReceipt">
                         🧾 View Old-School Receipt
                     </button>
-                    <a href="#section-1" class="compare-action-btn secondary" data-i18n="compBtnBack">
+                    <a href="#section-1" class="pixel-btn compare-action-btn secondary" data-i18n="compBtnBack">
                         ↑ Walk Back Into Market
                     </a>
                 </div>
             </div>
 
-            <!-- Why Was Pasar Malam Cheaper 10 Years Ago? -->
+            <!-- Why Was It Cheaper 10 Years Ago? (Crisp Handcrafted Pixel Icons) -->
             <div class="why-cheaper-block">
-                <h3 class="why-heading" data-i18n="whyHeading">Why Was Pasar Malam Cheaper 10 Years Ago?</h3>
-                <p class="why-intro" data-i18n="whyIntro">
-                    Behind every RM1–RM3 jump at your favourite stall is a chain of real economic shifts across Malaysia over the past decade:
-                </p>
+                <h3 class="why-heading reveal-el" data-i18n="whyHeading">Why Was Pasar Malam Cheaper 10 Years Ago?</h3>
                 <div class="reasons-grid">
-                    <article class="reason-card">
-                        <div class="reason-icon">🥩</div>
+                    <article class="pixel-panel reason-card reveal-el" style="--delay: 0.05s;">
+                        <div class="reason-icon-box">
+                            <img src="assets/icon-ingredients.svg" alt="" class="pixel-icon-img">
+                        </div>
                         <h4 data-i18n="r1Title">Rising Raw Ingredients</h4>
                         <p data-i18n-html="r1Body">
                             Core hawker staples — chicken, beef, cooking oil, wheat flour, sugar, eggs, and fresh <em>santan</em> — have risen steadily due to global commodity spikes and subsidy adjustments.
                         </p>
                     </article>
-                    <article class="reason-card">
-                        <div class="reason-icon">🚚</div>
+                    <article class="pixel-panel reason-card reveal-el" style="--delay: 0.12s;">
+                        <div class="reason-icon-box">
+                            <img src="assets/icon-logistics.svg" alt="" class="pixel-icon-img">
+                        </div>
                         <h4 data-i18n="r2Title">Fuel, Packaging &amp; Logistics</h4>
                         <p data-i18n="r2Body">
                             Running a night market stall requires lorry transport, generator fuel, gas cylinders, bamboo skewers, and food packaging — all costing noticeably more than in 2016.
                         </p>
                     </article>
-                    <article class="reason-card">
-                        <div class="reason-icon">💼</div>
+                    <article class="pixel-panel reason-card reveal-el" style="--delay: 0.19s;">
+                        <div class="reason-icon-box">
+                            <img src="assets/icon-wages.svg" alt="" class="pixel-icon-img">
+                        </div>
                         <h4 data-i18n="r3Title">Wages &amp; Cost of Living</h4>
                         <p data-i18n="r3Body">
                             Malaysia's minimum wage rose from RM900–RM1,000 a decade ago to RM1,700 today. Stall helpers and family hawkers adjust prices to keep pace with household living costs.
                         </p>
                     </article>
-                    <article class="reason-card">
-                        <div class="reason-icon">💱</div>
+                    <article class="pixel-panel reason-card reveal-el" style="--delay: 0.26s;">
+                        <div class="reason-icon-box">
+                            <img src="assets/icon-imports.svg" alt="" class="pixel-icon-img">
+                        </div>
                         <h4 data-i18n="r4Title">Imported Goods &amp; Toppings</h4>
                         <p data-i18n="r4Body">
                             Modern favourites like cheese sauces, imported chocolate rice, textile fabrics, and carnival toys are sensitive to Ringgit exchange rates and shipping costs.
@@ -355,22 +415,15 @@
         </div>
     </section>
 
-    <!-- Moral Value Section (Spend Wisely & Preserve Culture) -->
+    <!-- Moral Value Section (Handcrafted Pixel Reflection + Pixel Icons) -->
     <section class="moral-section" id="moral-value" aria-labelledby="moral-heading">
         <div class="moral-container">
-            <div class="moral-header">
-                <span class="moral-eyebrow" data-i18n="moralEyebrow">NILAI MURNI • REFLEKSI PASAR MALAM</span>
-                <h2 class="moral-title" id="moral-heading" data-i18n="moralTitle">Spend Wisely, Keep Our Culture Alive</h2>
-                <p class="moral-intro" data-i18n="moralIntro">
-                    Walking through the Pasar Malam with RM50 is more than a nostalgic stroll — it reminds us of two timeless lessons we carry into everyday life:
-                </p>
-            </div>
+            <h2 class="moral-title reveal-el" id="moral-heading" data-i18n="moralTitle">Spend Wisely, Keep Our Culture Alive</h2>
 
             <div class="moral-pillars">
-                <article class="moral-card moral-wise">
-                    <div class="moral-card-top">
-                        <span class="moral-icon">💡</span>
-                        <span class="moral-tag" data-i18n="m1Tag">01 • MINDFUL SPENDING</span>
+                <article class="pixel-panel moral-card moral-wise reveal-el" style="--delay: 0.08s;">
+                    <div class="moral-icon-badge">
+                        <img src="assets/icon-wise-wallet.svg" alt="" class="pixel-icon-img">
                     </div>
                     <h3 data-i18n="m1Title">Purchase Items Wisely</h3>
                     <p data-i18n="m1Body">
@@ -378,19 +431,18 @@
                     </p>
                 </article>
 
-                <article class="moral-card moral-culture">
-                    <div class="moral-card-top">
-                        <span class="moral-icon">🏮</span>
-                        <span class="moral-tag" data-i18n="m2Tag">02 • LIVING HERITAGE</span>
+                <article class="pixel-panel moral-card moral-culture reveal-el" style="--delay: 0.18s;">
+                    <div class="moral-icon-badge">
+                        <img src="assets/icon-heritage-lantern.svg" alt="" class="pixel-icon-img">
                     </div>
                     <h3 data-i18n="m2Title">Preserve Local Culture</h3>
                     <p data-i18n="m2Body">
-                        The Pasar Malam is Malaysia's living cultural heartbeat — from charcoal-fanned Satay, Apam Balik, and Batik Terengganu to Wau Bulan and Congkak. Supporting local hawkers and artisans keeps our shared heritage alive for future generations.
+                        The Pasar Malam and Bazaar Ramadhan are Malaysia's living cultural heartbeat — from charcoal-fanned Satay, Lemang, and Batik to Wau Bulan and Congkak. Supporting local hawkers keeps our shared heritage alive for future generations.
                     </p>
                 </article>
             </div>
 
-            <blockquote class="moral-quote" data-i18n="moralQuote">
+            <blockquote class="pixel-panel moral-quote reveal-el" style="--delay: 0.24s;" data-i18n="moralQuote">
                 “Berjimat cermat hari ini, warisan bangsa kekal selamanya — Spend with wisdom, cherish our local roots.”
             </blockquote>
         </div>
@@ -400,7 +452,7 @@
     <footer class="site-footer">
         <div class="footer-inner">
             <div class="footer-brand">
-                <div class="footer-logo">Pasar Malam</div>
+                <div class="footer-logo" id="footer-logo">Pasar Malam</div>
                 <p class="footer-tagline" data-i18n="footerTagline">An interactive Malaysian night market walk &amp; RM50 cost-of-living experience.</p>
             </div>
             <nav class="footer-links" aria-label="Footer navigation">
@@ -420,13 +472,14 @@
 
     <!-- Stall Interaction / Old-School Thermal Receipt Modal -->
     <div class="modal-backdrop" id="modal-backdrop" hidden>
-        <div class="modal-card" id="modal-card">
-            <button class="modal-close" id="modal-close" aria-label="Close">&times;</button>
+        <div class="pixel-panel modal-card" id="modal-card">
+            <button class="pixel-btn modal-close" id="modal-close" aria-label="Close">&times;</button>
             <div id="modal-body"></div>
         </div>
     </div>
 
     <script src="i18n.js"></script>
+    <script src="ramadhan-data.js"></script>
     <script src="script.js"></script>
 </body>
 

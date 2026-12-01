@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 84" width="320" height="336" shape-rendering="crispEdges">
+  <!-- Drop Shadow -->
+  <rect x="6" y="8" width="68" height="72" fill="#090a0f" fill-opacity="0.55"/>
+
+  <!-- Counter Table -->
+  <rect x="12" y="42" width="52" height="34" fill="#450a0a"/>
+  <rect x="14" y="44" width="48" height="30" fill="#7f1d1d"/>
+
+  <!-- Vendor -->
+  <rect x="19" y="47" width="8" height="8" fill="#1c1917"/>
+  <rect x="18" y="55" width="10" height="10" fill="#facc15"/>
+
+  <!-- Boxes of Mercun Pop-Pop & Bunga Api Sparklers -->
+  <rect x="33" y="47" width="12" height="9" fill="#ef4444"/>
+  <rect x="35" y="49" width="8" height="5" fill="#fef08a"/>
+  <rect x="37" y="50" width="4" height="3" fill="#dc2626"/>
+
+  <rect x="47" y="47" width="13" height="9" fill="#16a34a"/>
+  <rect x="49" y="49" width="9" height="5" fill="#facc15"/>
+  <rect x="51" y="50" width="5" height="3" fill="#b91c1c"/>
+
+  <!-- Long Sparkler Bundles & Firecracker Packs -->
+  <rect x="16" y="64" width="16" height="7" fill="#f97316"/>
+  <rect x="18" y="66" width="12" height="3" fill="#fef08a"/>
+  <rect x="35" y="62" width="25" height="9" fill="#1e293b"/>
+  <rect x="37" y="64" width="21" height="1" fill="#facc15"/>
+  <rect x="37" y="66" width="21" height="1" fill="#ef4444"/>
+  <rect x="37" y="68" width="21" height="1" fill="#38bdf8"/>
+
+  <!-- Festive Spark Pixel Glints -->
+  <rect x="65" y="34" width="9" height="22" fill="#7f1d1d"/>
+  <rect x="66" y="35" width="7" height="20" fill="#ef4444"/>
+  <rect x="68" y="38" width="3" height="3" fill="#fef08a"/>
+  <rect x="67" y="44" width="5" height="2" fill="#facc15"/>
+  <rect x="68" y="49" width="3" height="3" fill="#fef08a"/>
+
+  <!-- Festive Crimson & Gold Canopy -->
+  <rect x="8" y="6" width="56" height="40" fill="#7f1d1d"/>
+  <rect x="10" y="8" width="14" height="36" fill="#dc2626"/>
+  <rect x="10" y="8" width="52" height="14" fill="#ef4444"/>
+  <rect x="48" y="8" width="14" height="36" fill="#991b1b"/>
+  <rect x="10" y="32" width="52" height="12" fill="#b91c1c"/>
+  <!-- Gold Raya Trim -->
+  <rect x="10" y="43" width="52" height="3" fill="#facc15"/>
+  <rect x="33" y="22" width="6" height="4" fill="#fef08a"/>
+
+  <!-- Hanging Bulb -->
+  <rect x="35" y="46" width="3" height="3" fill="#fef08a"/>
+</svg>

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 84" width="320" height="336" shape-rendering="crispEdges">
+  <!-- Drop Shadow -->
+  <rect x="6" y="8" width="68" height="72" fill="#090a0f" fill-opacity="0.55"/>
+
+  <!-- Stall Ground & Counter -->
+  <rect x="12" y="42" width="52" height="34" fill="#451a03"/>
+  <rect x="14" y="44" width="48" height="30" fill="#78350f"/>
+
+  <!-- Lemang Roasting Pit (Glowing Embers & Bamboo Tubes) -->
+  <rect x="36" y="47" width="24" height="24" fill="#1e293b"/>
+  <rect x="38" y="59" width="20" height="10" fill="#7f1d1d"/>
+  <rect x="40" y="61" width="6" height="4" fill="#f97316"/>
+  <rect x="48" y="62" width="7" height="4" fill="#ef4444"/>
+  <rect x="44" y="60" width="4" height="3" fill="#facc15"/>
+
+  <!-- Slanted Green Bamboo Lemang Tubes -->
+  <rect x="39" y="49" width="3" height="13" fill="#15803d"/>
+  <rect x="40" y="49" width="1" height="13" fill="#4ade80"/>
+  <rect x="44" y="49" width="3" height="13" fill="#166534"/>
+  <rect x="45" y="49" width="1" height="13" fill="#22c55e"/>
+  <rect x="49" y="49" width="3" height="13" fill="#15803d"/>
+  <rect x="50" y="49" width="1" height="13" fill="#4ade80"/>
+  <rect x="54" y="49" width="3" height="13" fill="#166534"/>
+  <rect x="55" y="49" width="1" height="13" fill="#22c55e"/>
+
+  <!-- Ketupat Palas & Rendang Pot on Left -->
+  <rect x="17" y="48" width="14" height="10" fill="#94a3b8"/>
+  <rect x="19" y="50" width="10" height="6" fill="#7c2d12"/>
+  <rect x="17" y="62" width="15" height="9" fill="#15803d"/>
+  <rect x="19" y="64" width="4" height="4" fill="#86efac"/>
+  <rect x="25" y="64" width="4" height="4" fill="#4ade80"/>
+
+  <!-- Warm Amber & Green Canopy -->
+  <rect x="8" y="6" width="56" height="40" fill="#713f12"/>
+  <rect x="10" y="8" width="14" height="36" fill="#ca8a04"/>
+  <rect x="10" y="8" width="52" height="14" fill="#eab308"/>
+  <rect x="48" y="8" width="14" height="36" fill="#a16207"/>
+  <rect x="10" y="32" width="52" height="12" fill="#854d0e"/>
+  <rect x="10" y="43" width="52" height="3" fill="#22c55e"/>
+  <rect x="33" y="22" width="6" height="4" fill="#fef08a"/>
+
+  <!-- Hanging Bulb -->
+  <rect x="35" y="46" width="3" height="3" fill="#fef08a"/>
+</svg>
