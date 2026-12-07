@@ -1,27 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="64" height="64" shape-rendering="crispEdges">
-  <!-- Pixel Globe + Exchange Coins (Imported Goods & Exchange Rate) -->
-  <!-- Pixel Globe -->
-  <rect x="3" y="2" width="6" height="1" fill="#07090e"/>
-  <rect x="2" y="3" width="8" height="6" fill="#07090e"/>
-  <rect x="3" y="9" width="6" height="1" fill="#07090e"/>
-  <!-- Ocean -->
-  <rect x="3" y="3" width="6" height="6" fill="#0284c7"/>
-  <rect x="3" y="3" width="3" height="2" fill="#38bdf8"/>
-  <!-- Continents -->
-  <rect x="4" y="4" width="2" height="2" fill="#4ade80"/>
-  <rect x="7" y="5" width="2" height="3" fill="#22c55e"/>
-  <rect x="3" y="7" width="2" height="1" fill="#4ade80"/>
-
-  <!-- Cargo Crate / Gold Coin Exchange -->
-  <rect x="8" y="8" width="7" height="6" fill="#07090e"/>
-  <rect x="9" y="9" width="5" height="4" fill="#d97706"/>
-  <rect x="9" y="9" width="5" height="1" fill="#fbbf24"/>
-  <rect x="11" y="9" width="1" height="4" fill="#78350f"/>
-  <rect x="9" y="11" width="5" height="1" fill="#78350f"/>
-
-  <!-- Exchange Arrows -->
-  <rect x="11" y="3" width="3" height="1" fill="#fde047"/>
-  <rect x="13" y="2" width="1" height="3" fill="#fde047"/>
-  <rect x="2" y="12" width="4" height="1" fill="#38bdf8"/>
-  <rect x="2" y="11" width="1" height="3" fill="#38bdf8"/>
+  <!-- Ultra-Simple 1-Glance Pixel Earth Globe (Imported Goods / Global Trade) -->
+  <!-- Pixel Circle Ocean -->
+  <rect x="5" y="2" width="6" height="12" fill="#0284c7"/>
+  <rect x="3" y="4" width="10" height="8" fill="#0284c7"/>
+  <rect x="2" y="5" width="12" height="6" fill="#0284c7"/>
+  <!-- Bright Sky Highlight -->
+  <rect x="5" y="3" width="3" height="2" fill="#38bdf8"/>
+  <!-- Simple Bold Green Continents -->
+  <rect x="4" y="5" width="3" height="3" fill="#4ade80"/>
+  <rect x="5" y="8" width="2" height="2" fill="#22c55e"/>
+  <rect x="9" y="4" width="3" height="4" fill="#4ade80"/>
+  <rect x="10" y="8" width="3" height="3" fill="#22c55e"/>
 </svg>

@@ -1417,7 +1417,7 @@ body.mode-ramadhan .lamp-glow.star-glow {
 }
 
 /* ==========================================
-   STALL ORDER MODAL (PIXEL BOX + REAL PHOTO + FLAVORS + QTY)
+   STALL ORDER MODAL (BIGGER CAROUSEL + DIMMED FULL-BG PHOTO + PIXEL BOX)
    ========================================== */
 .modal-backdrop {
     position: fixed;
@@ -1430,6 +1430,30 @@ body.mode-ramadhan .lamp-glow.star-glow {
     justify-content: center;
     padding: 1.25rem;
     overflow-y: auto;
+    transition: background 0.25s ease;
+}
+
+.modal-backdrop.has-bg-photo {
+    background: rgba(7, 9, 14, 0.42);
+    backdrop-filter: none;
+}
+
+.modal-bg-photo {
+    position: fixed;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    opacity: 0;
+    filter: brightness(0.36) saturate(0.95) blur(3px);
+    transform: scale(1.04);
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.modal-backdrop.has-bg-photo .modal-bg-photo {
+    opacity: 1;
 }
 
 .modal-backdrop[hidden] {
@@ -1438,12 +1462,17 @@ body.mode-ramadhan .lamp-glow.star-glow {
 
 .modal-card {
     position: relative;
+    z-index: 2;
     width: 100%;
-    max-width: 504px;
-    max-height: 92vh;
+    max-width: 540px;
+    max-height: 93vh;
     overflow-y: auto;
     background: #1e293b;
     padding: 1.5rem;
+}
+
+.modal-card.stall-modal-mode {
+    max-width: 680px;
 }
 
 .modal-close {
@@ -1457,7 +1486,7 @@ body.mode-ramadhan .lamp-glow.star-glow {
     font-family: 'Silkscreen', monospace;
     font-size: 1.2rem;
     line-height: 1;
-    z-index: 5;
+    z-index: 6;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1468,14 +1497,36 @@ body.mode-ramadhan .lamp-glow.star-glow {
     color: #ffffff;
 }
 
+/* Bigger Stall Photo Carousel Header */
 .modal-photo-wrap {
     position: relative;
     width: calc(100% + 3rem);
-    margin: -1.5rem -1.5rem 1.15rem;
-    height: 205px;
-    background: #0f172a;
+    margin: -1.5rem -1.5rem 1.2rem;
+    height: clamp(255px, 40vh, 345px);
+    background: #0b1120;
     overflow: hidden;
     border-bottom: 4px solid #07090e;
+}
+
+.carousel-track {
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
+.carousel-slide {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.32s ease;
+}
+
+.carousel-slide.active {
+    opacity: 1;
+    pointer-events: auto;
 }
 
 .modal-photo {
@@ -1487,22 +1538,161 @@ body.mode-ramadhan .lamp-glow.star-glow {
 
 .modal-photo.is-fallback {
     object-fit: contain;
-    padding: 16px;
+    padding: 20px;
     image-rendering: pixelated;
     background: #0f172a;
+}
+
+/* Carousel Prev/Next Pixel Arrows */
+.carousel-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 38px;
+    height: 38px;
+    background: rgba(15, 23, 42, 0.9);
+    color: #facc15;
+    font-family: 'Silkscreen', monospace;
+    font-size: 0.95rem;
+    font-weight: 700;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 0;
+    cursor: pointer;
+    box-shadow:
+        inset 2px 2px 0 rgba(255, 255, 255, 0.16),
+        inset -2px -2px 0 rgba(0, 0, 0, 0.4),
+        0 -3px 0 #07090e,
+        0 3px 0 #07090e,
+        -3px 0 0 #07090e,
+        3px 0 0 #07090e;
+    transition: background 0.14s ease, color 0.14s ease;
+}
+
+.carousel-nav:hover {
+    background: #facc15;
+    color: #07090e;
+}
+
+.carousel-prev { left: 12px; }
+.carousel-next { right: 12px; }
+
+.carousel-counter {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 4;
+    background: rgba(15, 23, 42, 0.9);
+    color: #facc15;
+    font-family: 'Silkscreen', monospace;
+    font-size: 0.68rem;
+    padding: 4px 8px;
+    box-shadow: 0 -2px 0 #07090e, 0 2px 0 #07090e, -2px 0 0 #07090e, 2px 0 0 #07090e;
+}
+
+.carousel-dots {
+    position: absolute;
+    bottom: 12px;
+    right: 12px;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.carousel-dot {
+    width: 11px;
+    height: 11px;
+    background: rgba(15, 23, 42, 0.85);
+    border: none;
+    border-radius: 0;
+    cursor: pointer;
+    padding: 0;
+    box-shadow: 0 -2px 0 #07090e, 0 2px 0 #07090e, -2px 0 0 #07090e, 2px 0 0 #07090e;
+    transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.carousel-dot.active {
+    background: #facc15;
+    transform: scale(1.18);
 }
 
 .modal-photo-caption {
     position: absolute;
     bottom: 10px;
     left: 12px;
-    background: #0f172a;
+    right: 76px;
+    width: fit-content;
+    max-width: calc(100% - 92px);
+    background: rgba(15, 23, 42, 0.9);
     color: #fde047;
-    font-size: 0.7rem;
+    font-size: 0.72rem;
     font-weight: 600;
-    padding: 3px 9px;
+    padding: 4px 10px;
     border-radius: 0;
+    z-index: 4;
     box-shadow: 0 -2px 0 #07090e, 0 2px 0 #07090e, -2px 0 0 #07090e, 2px 0 0 #07090e;
+}
+
+/* How-To-Use Guide Steps inside Info (i) Modal */
+.guide-block {
+    margin: 0.85rem 0 1.15rem;
+}
+
+.guide-heading {
+    font-family: 'Silkscreen', 'Prompt', monospace;
+    font-size: 0.76rem;
+    color: #fde047;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.6rem;
+    text-transform: uppercase;
+}
+
+.guide-steps {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.guide-step {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    align-items: start;
+    gap: 0.65rem;
+    background: #0f172a;
+    padding: 0.55rem 0.7rem;
+    font-size: 0.83rem;
+    color: #e2e8f0;
+    line-height: 1.48;
+    box-shadow:
+        inset 2px 2px 0 rgba(255, 255, 255, 0.08),
+        0 -2px 0 #07090e,
+        0 2px 0 #07090e,
+        -2px 0 0 #07090e,
+        2px 0 0 #07090e;
+}
+
+.guide-step-num {
+    width: 24px;
+    height: 24px;
+    background: #facc15;
+    color: #07090e;
+    font-family: 'Silkscreen', monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.guide-zones-divider {
+    border: none;
+    border-top: 2px dashed #334155;
+    margin: 1rem 0 0.85rem;
 }
 
 .modal-category {

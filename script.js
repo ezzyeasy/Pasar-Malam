@@ -11,6 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const bagBtn = document.getElementById('bag-btn');
     const infoBtn = document.getElementById('info-btn');
     const modalBackdrop = document.getElementById('modal-backdrop');
+    const modalBgPhoto = document.getElementById('modal-bg-photo');
     const modalCard = document.getElementById('modal-card');
     const modalBody = document.getElementById('modal-body');
     const modalClose = document.getElementById('modal-close');
@@ -1310,22 +1311,122 @@ document.addEventListener('DOMContentLoaded', () => {
     requestAnimationFrame(updateCrowd);
 
     // ==========================================
-    // 6. STALL MODAL (REAL PHOTO + FLAVOR + QUANTITY)
+    // 6. STALL MODAL (BIGGER MULTI-PHOTO CAROUSEL + DIMMED FULL-SCREEN BACKDROP + FLAVOR + QTY)
     // ==========================================
-    function openModal(htmlContent, isReceipt = false) {
+    const wmBig = (file) =>
+        `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}?width=960`;
+
+    // Additional verified real-life related Wikimedia Commons photos per stall (3-photo carousel!)
+    const STALL_GALLERY_EXTRAS = {
+        // Pasar Malam (26)
+        'satay-kajang': ['CHICKEN_SATAY.jpg', 'Sate_Ponorogo.jpg'],
+        'air-balang': ['Cendol_in_Penang.jpg', 'Sweet_Cendol.jpg'],
+        'apam-balik': ['Giant_Apam_Balik.jpg', 'MartabakManis.JPG'],
+        'burger-ramly': ['Roti_John_-_served.jpg', 'Murtabak_Raja_Kelantan.jpg'],
+        'keropok-lekor': ['Keropok_Lekor.jpg', 'Keropok_Lekor_Perhentians.jpg'],
+        'ayam-percik': ['Ayam_Bakar_Percik.jpg', 'Nasi_putih_dengan_ayam_percik_dan_sambal.jpg'],
+        'char-kuey-teow': ['Char_kway_teow.jpg', 'Char_Kway_Teow,_Georgetown,_Penang,_Malaysia.JPG'],
+        'murtabak': ['Martabak_manis.JPG', 'Roti_John_-_served.jpg'],
+        'putu-piring': ['Tepung_Pelita.jpg', 'Kuih_lapis.png'],
+        'cendol': ['Cendol.jpg', 'Cendol_in_Penang.jpg'],
+        'batik-terengganu': ['Batik_Terengganu_Kaftan_01.jpg', 'Baju_kurung_Melayu.JPG'],
+        'tudung-bawal': ['Baju_kurung_Melayu.JPG', 'Malaysian_Batik.jpg'],
+        'kain-pelikat': ['Baju_Melayu.jpg', 'Malay_songket_pattern_-_Delatar.svg'],
+        'jersi-bola': ['Kit_shorts_mysyellow.png', 'Kit_body_MAS12h.png'],
+        'bundle-vintage': ['Second_hand_clothes_stable_at_the_flea_market_Waterlooplein;_free_photo_14-10-2021.jpg', 'Malaysian_Batik.jpg'],
+        'capal-kulit': ['Egyptian_-_Pair_of_Leather_Sandals_-_Walters_73110.jpg', 'Baju_Melayu.jpg'],
+        'songkok-baldu': ['Semporna_Sabah_Malay-Boy-with-Songkok-01.jpg', 'Songkok_Guru.jpg'],
+        'selipar-jepun': ['Flip-flops_(worn).jpg', 'Traditional_chappals_in_Bur_Dubai.jpg'],
+        'durian': ['Durian_tree_in_malaysia.jpg', 'Durian_Farm.jpg'],
+        'rambutan': ['Ripe_rambutan_fruit_(Buche).jpg', 'Durian.jpg'],
+        'tangkap-ikan': ["Canada's_Wonderland_ring_toss.jpg", 'Bubble_Trumpet_By_Tangent_Toys.jpg'],
+        'tikam-gelang': ['Ring_Toss_Game_Sonoma_2026.jpg', 'Goldfish_Scooping_金魚すくい_(169719613).jpeg'],
+        'wau-bulan': ['Finished_wau_and_wau_frame.JPG', 'Wau-maker_cutting_details_into_a_wau.JPG'],
+        'congkak': ['Congkak.jpg', "Congkak_board_at_D'Lagoon_chalet_in_Perhentian_Islands.jpg"],
+        'gasing-pangkah': ['Gasing_Melayu,_Riau.jpg', 'Malaysia_traditional_game,_Congkak.jpg'],
+        'mainan-led': ['Pustefix_Bear_03.jpg', 'Sparkler.JPG'],
+
+        // Bazaar Ramadhan (26)
+        'bz-murtabak': ['Martabak_manis.JPG', 'Roti_John_-_served.jpg'],
+        'bz-air-katira': ['Cendol_in_Penang.jpg', 'Sweet_Cendol.jpg'],
+        'bz-roti-john': ['RamlyBeefBurger.jpg', 'Murtabak_Raja_Kelantan.jpg'],
+        'bz-ayam-percik': ['Ayam_Bakar_Percik.jpg', 'Nasi_putih_dengan_ayam_percik_dan_sambal.jpg'],
+        'bz-tepung-pelita': ['Kuih_lapis.png', 'Putu_Piring_Melaka_1.jpg'],
+        'bz-nasi-kerabu': ['Ayam_Bakar_Percik.jpg', 'Nasi_putih_dengan_ayam_percik_dan_sambal.jpg'],
+        'bz-bubur-lambuk': ['Ketupat_Nasi.jpg', 'Dates.JPG'],
+        'bz-popia': ['Kuih_lapis.png', 'Tepung_Pelita.jpg'],
+        'bz-kuih-lapis': ['Tepung_Pelita.jpg', 'Putu_Piring_Melaka_1.jpg'],
+        'bz-kurma': ['Ketupat_Raya_6.jpg', 'Buburlambuk.jpg'],
+        'bz-baju-melayu': ['Songkok_Recca.jpg', 'Malay_songket_pattern_-_Delatar.svg'],
+        'bz-baju-kurung': ['Muslim_girl_in_a_white_tudung_-_20100718.jpg', 'Malaysian_Batik.jpg'],
+        'bz-sampin': ['Baju_Melayu.jpg', 'Sarungan.jpg'],
+        'bz-tudung-raya': ['Baju_kurung_Melayu.JPG', 'Malaysian_Batik.jpg'],
+        'bz-songkok-butang': ['Semporna_Sabah_Malay-Boy-with-Songkok-01.jpg', 'Baju_Melayu.jpg'],
+        'bz-capal-raya': ['Egyptian_-_Pair_of_Leather_Sandals_-_Walters_73110.jpg', 'Baju_Melayu.jpg'],
+        'bz-sampul-raya': ['Ketupat_Nasi.jpg', 'Malay_songket_pattern_-_Delatar.svg'],
+        'bz-pelita': ['Sparkler.JPG', 'Piece_of_Lemang.jpg'],
+        'bz-mercun': ['Sparkler.JPG', 'Bakar_lemang.jpg'],
+        'bz-bunga-api': ['Firecracker_String.jpg', 'Bakar_lemang.jpg'],
+        'bz-lemang': ['Lemang.jpg', 'Bakar_lemang.jpg'],
+        'bz-rendang': ['Rendang.JPG', 'Memasak_Rendang.jpg'],
+        'bz-ketupat': ['Ketupat_Raya_6.jpg', 'Rendang_Tok_&_Ketupat_Palas.jpg'],
+        'bz-tart-nenas': ['Kuih_lapis.png', 'Dodol.jpg'],
+        'bz-biskut-raya': ['Dodol.jpg', 'Kuih_lapis.png'],
+        'bz-dodol': ['Dodol_Side_View.jpg', 'Pembuatan_Dodol_Betawi.jpg']
+    };
+
+    function getStallPhotos(stall) {
+        const primary = stall.photo.replace('?width=640', '?width=960');
+        const extras = (STALL_GALLERY_EXTRAS[stall.id] || []).map(wmBig);
+        return [primary, ...extras];
+    }
+
+    let carouselTimer = null;
+    let activeCarouselKeyHandler = null;
+
+    function stopCarousel() {
+        if (carouselTimer) {
+            clearInterval(carouselTimer);
+            carouselTimer = null;
+        }
+        if (activeCarouselKeyHandler) {
+            document.removeEventListener('keydown', activeCarouselKeyHandler);
+            activeCarouselKeyHandler = null;
+        }
+    }
+
+    function openModal(htmlContent, { isReceipt = false, isStall = false, bgPhotoUrl = '' } = {}) {
+        stopCarousel();
         modalCard.classList.toggle('receipt-mode', isReceipt);
+        modalCard.classList.toggle('stall-modal-mode', isStall);
+
+        if (modalBgPhoto) {
+            if (bgPhotoUrl) {
+                modalBgPhoto.style.backgroundImage = `url("${bgPhotoUrl}")`;
+                modalBackdrop.classList.add('has-bg-photo');
+            } else {
+                modalBgPhoto.style.backgroundImage = '';
+                modalBackdrop.classList.remove('has-bg-photo');
+            }
+        }
+
         modalBody.innerHTML = htmlContent;
         modalBackdrop.hidden = false;
     }
 
     function closeModal() {
+        stopCarousel();
         modalBackdrop.hidden = true;
-        modalCard.classList.remove('receipt-mode');
+        modalCard.classList.remove('receipt-mode', 'stall-modal-mode');
+        modalBackdrop.classList.remove('has-bg-photo');
+        if (modalBgPhoto) {
+            modalBgPhoto.style.backgroundImage = '';
+        }
     }
 
     modalClose.addEventListener('click', closeModal);
     modalBackdrop.addEventListener('click', (e) => {
-        if (e.target === modalBackdrop) closeModal();
+        if (e.target === modalBackdrop || e.target === modalBgPhoto) closeModal();
     });
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && !modalBackdrop.hidden) closeModal();
@@ -1334,8 +1435,32 @@ document.addEventListener('DOMContentLoaded', () => {
     function openStallModal(stall) {
         const ui = getUI();
         const loc = getLocalizedStall(stall);
+        const photos = getStallPhotos(stall);
+        let slideIndex = 0;
         let selectedOptionIndex = 0;
         let qty = stall.defaultQty || 1;
+
+        const slidesHtml = photos
+            .map(
+                (src, idx) => `
+                <div class="carousel-slide${idx === 0 ? ' active' : ''}" data-slide-idx="${idx}">
+                    <img
+                        src="${src}"
+                        alt="${loc.name} (${idx + 1}/${photos.length})"
+                        class="modal-photo"
+                        referrerpolicy="no-referrer"
+                        loading="${idx === 0 ? 'eager' : 'lazy'}"
+                    >
+                </div>`
+            )
+            .join('');
+
+        const dotsHtml = photos
+            .map(
+                (_, idx) => `
+                <button type="button" class="carousel-dot${idx === 0 ? ' active' : ''}" data-dot-idx="${idx}" aria-label="Photo ${idx + 1}"></button>`
+            )
+            .join('');
 
         const optionsHtml = loc.options
             .map(
@@ -1356,16 +1481,14 @@ document.addEventListener('DOMContentLoaded', () => {
             )
             .join('');
 
-        openModal(`
-            <div class="modal-photo-wrap">
-                <img
-                    src="${stall.photo}"
-                    alt="${loc.name}"
-                    class="modal-photo"
-                    id="stall-real-photo"
-                    referrerpolicy="no-referrer"
-                    loading="eager"
-                >
+        openModal(
+            `
+            <div class="modal-photo-wrap" id="modal-carousel">
+                <div class="carousel-track">${slidesHtml}</div>
+                <span class="carousel-counter" id="carousel-counter">1 / ${photos.length}</span>
+                <button type="button" class="carousel-nav carousel-prev" id="carousel-prev" aria-label="Previous photo">◀</button>
+                <button type="button" class="carousel-nav carousel-next" id="carousel-next" aria-label="Next photo">▶</button>
+                <div class="carousel-dots" id="carousel-dots">${dotsHtml}</div>
                 <span class="modal-photo-caption">📷 ${loc.photoCaption}</span>
             </div>
             <span class="modal-category">${loc.category}</span>
@@ -1400,14 +1523,75 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
 
             <button type="button" class="modal-buy-btn" id="buy-item-btn"></button>
-        `);
+        `,
+            { isStall: true, bgPhotoUrl: photos[0] }
+        );
 
-        // Graceful fallback to pixel-art stall graphic if offline or image fails
-        const photoImg = document.getElementById('stall-real-photo');
-        photoImg.addEventListener('error', () => {
-            photoImg.src = stall.svg;
-            photoImg.classList.add('is-fallback');
+        // Fallback gracefully to pixel-art stall graphic if offline or any photo fails
+        modalBody.querySelectorAll('.modal-photo').forEach((imgEl) => {
+            imgEl.addEventListener('error', () => {
+                imgEl.src = stall.svg;
+                imgEl.classList.add('is-fallback');
+            });
         });
+
+        // Wire up multi-photo carousel controls & smooth auto-rotation
+        const carouselEl = document.getElementById('modal-carousel');
+        const slides = modalBody.querySelectorAll('.carousel-slide');
+        const dots = modalBody.querySelectorAll('.carousel-dot');
+        const counterEl = document.getElementById('carousel-counter');
+        const prevBtn = document.getElementById('carousel-prev');
+        const nextBtn = document.getElementById('carousel-next');
+
+        function goToSlide(nextIdx) {
+            slideIndex = (nextIdx + photos.length) % photos.length;
+            slides.forEach((s, i) => s.classList.toggle('active', i === slideIndex));
+            dots.forEach((d, i) => d.classList.toggle('active', i === slideIndex));
+            if (counterEl) counterEl.textContent = `${slideIndex + 1} / ${photos.length}`;
+        }
+
+        function resetCarouselTimer() {
+            if (carouselTimer) clearInterval(carouselTimer);
+            carouselTimer = setInterval(() => goToSlide(slideIndex + 1), 3500);
+        }
+
+        prevBtn.addEventListener('click', () => {
+            goToSlide(slideIndex - 1);
+            resetCarouselTimer();
+        });
+
+        nextBtn.addEventListener('click', () => {
+            goToSlide(slideIndex + 1);
+            resetCarouselTimer();
+        });
+
+        dots.forEach((dot) => {
+            dot.addEventListener('click', () => {
+                goToSlide(Number(dot.dataset.dotIdx));
+                resetCarouselTimer();
+            });
+        });
+
+        carouselEl.addEventListener('mouseenter', () => {
+            if (carouselTimer) {
+                clearInterval(carouselTimer);
+                carouselTimer = null;
+            }
+        });
+        carouselEl.addEventListener('mouseleave', resetCarouselTimer);
+
+        activeCarouselKeyHandler = (e) => {
+            if (modalBackdrop.hidden) return;
+            if (e.key === 'ArrowLeft') {
+                goToSlide(slideIndex - 1);
+                resetCarouselTimer();
+            } else if (e.key === 'ArrowRight') {
+                goToSlide(slideIndex + 1);
+                resetCarouselTimer();
+            }
+        };
+        document.addEventListener('keydown', activeCarouselKeyHandler);
+        resetCarouselTimer();
 
         const optionBtns = modalBody.querySelectorAll('.option-btn');
         const quickChips = modalBody.querySelectorAll('.qty-chip');
@@ -1620,7 +1804,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="receipt-edge-bottom"></div>
             </div>
             `,
-            true
+            { isReceipt: true }
         );
 
         modalBody.querySelectorAll('.receipt-remove-btn').forEach((btn) => {
@@ -1643,12 +1827,30 @@ document.addEventListener('DOMContentLoaded', () => {
 
     bagBtn.addEventListener('click', openReceiptModal);
 
-    // Info Modal
+    // Info Modal (How to Use Instructions + Market Zones Overview)
     infoBtn.addEventListener('click', () => {
         const ui = getUI();
+        const stepsHtml = (ui.howToUseSteps || [])
+            .map(
+                (stepText, i) => `
+                <li class="guide-step">
+                    <span class="guide-step-num">${i + 1}</span>
+                    <span>${stepText}</span>
+                </li>`
+            )
+            .join('');
+
         openModal(`
             <span class="modal-category">${ui.infoEyebrow}</span>
             <h2 class="modal-title">${ui.infoTitleModal}</h2>
+
+            <div class="guide-block">
+                <div class="guide-heading">📖 ${ui.howToUseTitle}</div>
+                <ol class="guide-steps">${stepsHtml}</ol>
+            </div>
+
+            <hr class="guide-zones-divider">
+            <div class="guide-heading">🗺️ ${ui.infoZonesTitle}</div>
             <p class="modal-desc">${ui.infoBody}</p>
             <button type="button" class="modal-buy-btn" id="close-info-btn">${ui.infoClose}</button>
         `);
