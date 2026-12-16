@@ -183,6 +183,8 @@
                 </div>
                 <!-- Action Toast Bubble -->
                 <div class="player-toast" id="player-toast">Jom jalan-jalan!</div>
+                <!-- Random Autonomous Speech Bubble (like NPCs) -->
+                <div class="player-chat" id="player-chat"></div>
                 <!-- Directional Pixel Art Sprites (Front = Scroll Down, Back = Scroll Up) -->
                 <div class="player-sprites">
                     <img src="assets/player-front.svg" alt="Pasar Malam Visitor Facing Down" class="player-sprite sprite-down">
@@ -369,61 +371,170 @@
                     </a>
                 </div>
             </div>
+        </div>
+    </section>
 
-            <!-- Why Was It Cheaper 10 Years Ago? (Crisp Handcrafted Pixel Icons) -->
-            <div class="why-cheaper-block">
-                <h3 class="why-heading reveal-el" data-i18n="whyHeading">Why Was Pasar Malam Cheaper 10 Years Ago?</h3>
-                <div class="reasons-grid">
-                    <article class="pixel-panel reason-card reveal-el" style="--delay: 0.05s;">
-                        <div class="reason-icon-box">
-                            <img src="assets/icon-ingredients.svg" alt="" class="pixel-icon-img">
+    <!-- Tactile Curb & Awning Divider between Comparison and Why Cheaper -->
+    <div class="market-divider divider-curb" aria-hidden="true">
+        <div class="curb-stripes"></div>
+    </div>
+
+    <!-- SEPARATE SECTION: Why Was It Cheaper 10 Years Ago? (Asymmetric Editorial + Interactive Card-Stack Carousel) -->
+    <section class="why-section" id="why-cheaper" aria-labelledby="why-heading">
+        <div class="why-bg-grain" aria-hidden="true"></div>
+        <div class="why-layout">
+            <!-- Left Editorial Column (Off-grid, human-offset) -->
+            <div class="why-editorial reveal-el">
+                <div class="why-stamp" aria-hidden="true">
+                    <span class="why-stamp-years">2016 → 2026</span>
+                    <span class="why-stamp-note">NOTA PASAR</span>
+                </div>
+                <h2 class="why-heading" id="why-heading" data-i18n="whyHeading">Why Was Pasar Malam Cheaper 10 Years Ago?</h2>
+                <div class="why-chalk-rule" aria-hidden="true"></div>
+
+                <!-- Hawker Ticket-Stub Index Tabs -->
+                <div class="why-tabs" role="tablist" aria-label="Price increase factors">
+                    <button type="button" class="why-tab active" data-slide="0" role="tab" aria-selected="true">
+                        <span class="why-tab-num">01</span>
+                        <span class="why-tab-label" data-i18n="r1Title">Rising Raw Ingredients</span>
+                    </button>
+                    <button type="button" class="why-tab" data-slide="1" role="tab" aria-selected="false">
+                        <span class="why-tab-num">02</span>
+                        <span class="why-tab-label" data-i18n="r2Title">Fuel, Packaging &amp; Logistics</span>
+                    </button>
+                    <button type="button" class="why-tab" data-slide="2" role="tab" aria-selected="false">
+                        <span class="why-tab-num">03</span>
+                        <span class="why-tab-label" data-i18n="r3Title">Wages &amp; Cost of Living</span>
+                    </button>
+                    <button type="button" class="why-tab" data-slide="3" role="tab" aria-selected="false">
+                        <span class="why-tab-num">04</span>
+                        <span class="why-tab-label" data-i18n="r4Title">Imported Goods &amp; Toppings</span>
+                    </button>
+                </div>
+
+                <!-- Carousel Controls -->
+                <div class="why-controls">
+                    <button type="button" class="pixel-btn why-nav-btn" id="why-prev" aria-label="Previous factor">←</button>
+                    <span class="why-counter" id="why-counter">01 / 04</span>
+                    <button type="button" class="pixel-btn why-nav-btn" id="why-next" aria-label="Next factor">→</button>
+                </div>
+            </div>
+
+            <!-- Right Interactive Stacked Card Carousel -->
+            <div class="why-deck-stage reveal-el" style="--delay: 0.14s;" id="why-deck-stage">
+                <div class="why-deck" id="why-deck">
+                    <article class="why-card why-card-1 is-active" data-index="0">
+                        <span class="card-tape tape-top-left" aria-hidden="true"></span>
+                        <div class="why-card-top">
+                            <span class="why-card-num">01</span>
+                            <div class="reason-icon-box">
+                                <img src="assets/icon-ingredients.svg" alt="" class="pixel-icon-img">
+                            </div>
                         </div>
-                        <h4 data-i18n="r1Title">Rising Raw Ingredients</h4>
-                        <p data-i18n-html="r1Body">
+                        <h3 class="why-card-title" data-i18n="r1Title">Rising Raw Ingredients</h3>
+                        <p class="why-card-body" data-i18n-html="r1Body">
                             Core hawker staples — chicken, beef, cooking oil, wheat flour, sugar, eggs, and fresh <em>santan</em> — have risen steadily due to global commodity spikes and subsidy adjustments.
                         </p>
-                    </article>
-                    <article class="pixel-panel reason-card reveal-el" style="--delay: 0.12s;">
-                        <div class="reason-icon-box">
-                            <img src="assets/icon-logistics.svg" alt="" class="pixel-icon-img">
+                        <div class="why-card-foot" aria-hidden="true">
+                            <span>BAHAN MENTAH</span>
+                            <span>•••</span>
                         </div>
-                        <h4 data-i18n="r2Title">Fuel, Packaging &amp; Logistics</h4>
-                        <p data-i18n="r2Body">
+                    </article>
+
+                    <article class="why-card why-card-2 is-next" data-index="1">
+                        <span class="card-tape tape-top-right" aria-hidden="true"></span>
+                        <div class="why-card-top">
+                            <span class="why-card-num">02</span>
+                            <div class="reason-icon-box">
+                                <img src="assets/icon-logistics.svg" alt="" class="pixel-icon-img">
+                            </div>
+                        </div>
+                        <h3 class="why-card-title" data-i18n="r2Title">Fuel, Packaging &amp; Logistics</h3>
+                        <p class="why-card-body" data-i18n="r2Body">
                             Running a night market stall requires lorry transport, generator fuel, gas cylinders, bamboo skewers, and food packaging — all costing noticeably more than in 2016.
                         </p>
-                    </article>
-                    <article class="pixel-panel reason-card reveal-el" style="--delay: 0.19s;">
-                        <div class="reason-icon-box">
-                            <img src="assets/icon-wages.svg" alt="" class="pixel-icon-img">
+                        <div class="why-card-foot" aria-hidden="true">
+                            <span>LOGISTIK &amp; GAS</span>
+                            <span>•••</span>
                         </div>
-                        <h4 data-i18n="r3Title">Wages &amp; Cost of Living</h4>
-                        <p data-i18n="r3Body">
+                    </article>
+
+                    <article class="why-card why-card-3 is-back" data-index="2">
+                        <span class="card-tape tape-top-left" aria-hidden="true"></span>
+                        <div class="why-card-top">
+                            <span class="why-card-num">03</span>
+                            <div class="reason-icon-box">
+                                <img src="assets/icon-wages.svg" alt="" class="pixel-icon-img">
+                            </div>
+                        </div>
+                        <h3 class="why-card-title" data-i18n="r3Title">Wages &amp; Cost of Living</h3>
+                        <p class="why-card-body" data-i18n="r3Body">
                             Malaysia's minimum wage rose from RM900–RM1,000 a decade ago to RM1,700 today. Stall helpers and family hawkers adjust prices to keep pace with household living costs.
                         </p>
-                    </article>
-                    <article class="pixel-panel reason-card reveal-el" style="--delay: 0.26s;">
-                        <div class="reason-icon-box">
-                            <img src="assets/icon-imports.svg" alt="" class="pixel-icon-img">
+                        <div class="why-card-foot" aria-hidden="true">
+                            <span>KOS SARA HIDUP</span>
+                            <span>•••</span>
                         </div>
-                        <h4 data-i18n="r4Title">Imported Goods &amp; Toppings</h4>
-                        <p data-i18n="r4Body">
+                    </article>
+
+                    <article class="why-card why-card-4 is-far" data-index="3">
+                        <span class="card-tape tape-top-right" aria-hidden="true"></span>
+                        <div class="why-card-top">
+                            <span class="why-card-num">04</span>
+                            <div class="reason-icon-box">
+                                <img src="assets/icon-imports.svg" alt="" class="pixel-icon-img">
+                            </div>
+                        </div>
+                        <h3 class="why-card-title" data-i18n="r4Title">Imported Goods &amp; Toppings</h3>
+                        <p class="why-card-body" data-i18n="r4Body">
                             Modern favourites like cheese sauces, imported chocolate rice, textile fabrics, and carnival toys are sensitive to Ringgit exchange rates and shipping costs.
                         </p>
+                        <div class="why-card-foot" aria-hidden="true">
+                            <span>BARANGAN IMPORT</span>
+                            <span>•••</span>
+                        </div>
                     </article>
                 </div>
+                <p class="why-deck-hint" aria-hidden="true">Click card or use arrows to flip →</p>
             </div>
         </div>
     </section>
 
-    <!-- Moral Value Section (Handcrafted Pixel Reflection + Pixel Icons) -->
+    <!-- Asymmetrical Street-Poster Ribbon Divider between Why Cheaper and Moral Value -->
+    <div class="market-divider divider-ribbon" aria-hidden="true">
+        <div class="ribbon-strip">
+            <span>PASAR MALAM</span>
+            <span>★</span>
+            <span>BERJIMAT CERMAT</span>
+            <span>★</span>
+            <span>WARISAN TEMPATAN</span>
+            <span>★</span>
+            <span>RM50 CHALLENGE</span>
+            <span>★</span>
+            <span>PASAR MALAM</span>
+            <span>★</span>
+            <span>BERJIMAT CERMAT</span>
+            <span>★</span>
+            <span>WARISAN TEMPATAN</span>
+        </div>
+    </div>
+
+    <!-- Moral Value Section (Asymmetrical Editorial Scrapbook Layout — Human Imperfection) -->
     <section class="moral-section" id="moral-value" aria-labelledby="moral-heading">
         <div class="moral-container">
-            <h2 class="moral-title reveal-el" id="moral-heading" data-i18n="moralTitle">Spend Wisely, Keep Our Culture Alive</h2>
+            <div class="moral-header reveal-el">
+                <h2 class="moral-title" id="moral-heading" data-i18n="moralTitle">Spend Wisely, Keep Our Culture Alive</h2>
+                <span class="moral-underline" aria-hidden="true"></span>
+            </div>
 
-            <div class="moral-pillars">
-                <article class="pixel-panel moral-card moral-wise reveal-el" style="--delay: 0.08s;">
-                    <div class="moral-icon-badge">
-                        <img src="assets/icon-wise-wallet.svg" alt="" class="pixel-icon-img">
+            <div class="moral-collage">
+                <article class="moral-note moral-wise reveal-el" style="--delay: 0.08s;">
+                    <span class="note-pin" aria-hidden="true"></span>
+                    <div class="moral-note-head">
+                        <div class="moral-icon-badge">
+                            <img src="assets/icon-wise-wallet.svg" alt="" class="pixel-icon-img">
+                        </div>
+                        <span class="moral-index">I.</span>
                     </div>
                     <h3 data-i18n="m1Title">Purchase Items Wisely</h3>
                     <p data-i18n="m1Body">
@@ -431,9 +542,13 @@
                     </p>
                 </article>
 
-                <article class="pixel-panel moral-card moral-culture reveal-el" style="--delay: 0.18s;">
-                    <div class="moral-icon-badge">
-                        <img src="assets/icon-heritage-lantern.svg" alt="" class="pixel-icon-img">
+                <article class="moral-note moral-culture reveal-el" style="--delay: 0.18s;">
+                    <span class="note-tape" aria-hidden="true"></span>
+                    <div class="moral-note-head">
+                        <div class="moral-icon-badge">
+                            <img src="assets/icon-heritage-lantern.svg" alt="" class="pixel-icon-img">
+                        </div>
+                        <span class="moral-index">II.</span>
                     </div>
                     <h3 data-i18n="m2Title">Preserve Local Culture</h3>
                     <p data-i18n="m2Body">
@@ -442,28 +557,61 @@
                 </article>
             </div>
 
-            <blockquote class="pixel-panel moral-quote reveal-el" style="--delay: 0.24s;" data-i18n="moralQuote">
-                “Berjimat cermat hari ini, warisan bangsa kekal selamanya — Spend with wisdom, cherish our local roots.”
+            <blockquote class="moral-quote reveal-el" style="--delay: 0.26s;">
+                <span class="quote-mark" aria-hidden="true">“</span>
+                <p data-i18n="moralQuote">
+                    “Berjimat cermat hari ini, warisan bangsa kekal selamanya — Spend with wisdom, cherish our local roots.”
+                </p>
             </blockquote>
         </div>
     </section>
 
-    <!-- Simple Footer -->
+    <!-- Artistic Night-Market Footer (Subtle Pixel Canopy Silhouette + Warm Twinkling Bulbs) -->
     <footer class="site-footer">
+        <div class="footer-skyline" aria-hidden="true">
+            <div class="footer-bulbs">
+                <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <svg class="footer-canopies" viewBox="0 0 1200 64" preserveAspectRatio="none" shape-rendering="crispEdges">
+                <rect x="0" y="54" width="1200" height="10" fill="#0b0e16"/>
+                <!-- Subtle distant stall roof silhouettes -->
+                <polygon points="40,54 78,24 146,24 184,54" fill="#171e2e"/>
+                <polygon points="210,54 240,30 310,30 340,54" fill="#1e1924"/>
+                <polygon points="420,54 452,22 528,22 560,54" fill="#171e2e"/>
+                <polygon points="640,54 670,28 740,28 770,54" fill="#1f1b18"/>
+                <polygon points="845,54 880,20 960,20 995,54" fill="#171e2e"/>
+                <polygon points="1035,54 1064,32 1136,32 1165,54" fill="#1c222e"/>
+                <!-- Warm glowing stall window specks -->
+                <rect x="96" y="42" width="16" height="8" fill="#facc15" fill-opacity="0.35"/>
+                <rect x="262" y="44" width="14" height="6" fill="#fb923c" fill-opacity="0.35"/>
+                <rect x="480" y="40" width="18" height="9" fill="#facc15" fill-opacity="0.3"/>
+                <rect x="698" y="43" width="14" height="7" fill="#4ade80" fill-opacity="0.28"/>
+                <rect x="910" y="41" width="18" height="8" fill="#facc15" fill-opacity="0.35"/>
+            </svg>
+        </div>
+
         <div class="footer-inner">
             <div class="footer-brand">
-                <div class="footer-logo" id="footer-logo">Pasar Malam</div>
+                <div class="footer-brand-row">
+                    <div class="footer-logo" id="footer-logo">Pasar Malam</div>
+                    <span class="footer-hours-stamp" aria-hidden="true">JUMAAT • 19:30</span>
+                </div>
                 <p class="footer-tagline" data-i18n="footerTagline">An interactive Malaysian night market walk &amp; RM50 cost-of-living experience.</p>
             </div>
-            <nav class="footer-links" aria-label="Footer navigation">
-                <a href="#hero" data-i18n="footTop">Top</a>
-                <a href="#section-1" data-i18n="footFood">Food &amp; Drinks</a>
-                <a href="#section-2" data-i18n="footFashion">Fashion &amp; Goods</a>
-                <a href="#section-3" data-i18n="footGames">Fruits &amp; Games</a>
-                <a href="#price-comparison" data-i18n="footCompare">2016 vs 2026</a>
-                <a href="#moral-value" data-i18n="footMoral">Moral Value</a>
-            </nav>
+
+            <div class="footer-right">
+                <nav class="footer-links" aria-label="Footer navigation">
+                    <a href="#hero" data-i18n="footTop">Top</a>
+                    <a href="#section-1" data-i18n="footFood">Food &amp; Drinks</a>
+                    <a href="#section-2" data-i18n="footFashion">Fashion &amp; Goods</a>
+                    <a href="#section-3" data-i18n="footGames">Fruits &amp; Games</a>
+                    <a href="#price-comparison" data-i18n="footCompare">2016 vs 2026</a>
+                    <a href="#moral-value" data-i18n="footMoral">Moral Value</a>
+                </nav>
+                <a href="#hero" class="pixel-btn footer-top-btn" aria-label="Back to top">↑</a>
+            </div>
         </div>
+
         <div class="footer-bottom">
             <span data-i18n="footCredit1">UX Studio Project • Malaysian Night Market Interactive Experience</span>
             <span data-i18n="footCredit2">Real-life stall imagery sourced via Wikimedia Commons (CC)</span>

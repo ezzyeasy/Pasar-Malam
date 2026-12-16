@@ -3,6 +3,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const playerCharacter = document.getElementById('player-character');
     const walletAmountEl = document.getElementById('wallet-amount');
     const playerToast = document.getElementById('player-toast');
+    const playerChat = document.getElementById('player-chat');
     const crowdLayer = document.getElementById('crowd-layer');
     const marketHud = document.getElementById('market-hud');
     const hudZone = document.getElementById('hud-zone');
@@ -979,8 +980,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     let toastTimer = null;
+    let playerChatHideTimer = null;
     function showPlayerToast(message) {
         if (!playerToast) return;
+        if (playerChat) {
+            playerChat.classList.remove('visible');
+        }
         playerToast.textContent = message;
         playerToast.classList.add('show');
         clearTimeout(toastTimer);
@@ -2181,4 +2186,226 @@ document.addEventListener('DOMContentLoaded', () => {
         minutes = (minutes + 1) % 60;
         updateClockText();
     }, 15000);
+
+    // ==========================================
+    // 11. RANDOM AUTONOMOUS MESSAGES ON MAIN CHARACTER (LIKE NPCs)
+    // ==========================================
+    const PLAYER_CHAT_PHRASES = {
+        pasar: {
+            original: [
+                'Bau satay sedapnya...',
+                'RM50 cukup tak malam ni?',
+                'Air Jagung ke Sirap Bandung?',
+                'Eh, Apam Balik crispy!',
+                'Ramainya orang malam ni!',
+                'Nak tapau Burger Ramly la...',
+                'Dulu RM50 penuh dua beg!',
+                'Jom tengok gerai depan tu!',
+                'Sedapnya bau Char Kuey Teow!',
+                'Main Tangkap Ikan kejap?',
+                'Durian ni wangi betul!'
+            ],
+            ms: [
+                'Harumnya bau satay bakar...',
+                'Cukupkah RM50 malam ini?',
+                'Nak beli Air Jagung atau Bandung?',
+                'Eh, ada Apam Balik rangup!',
+                'Meriahnya suasana malam ini!',
+                'Teringin Burger Ramly pula...',
+                'Dulu RM50 dapat banyak lagi!',
+                'Mari jenguk gerai di hadapan!',
+                'Sedapnya bau Char Kuey Teow!',
+                'Cuba main Tangkap Ikan sekejap?'
+            ],
+            en: [
+                'That grilled satay smells amazing...',
+                'Will RM50 survive tonight?',
+                'Corn drink or Rose Bandung?',
+                'Ooh, crispy Apam Balik!',
+                'So lively here tonight!',
+                'Craving a Ramly Burger now...',
+                'RM50 used to fill two whole bags!',
+                'Let’s check out the next stall!',
+                'That wok hei smell is unreal!',
+                'Maybe one round of fish-scooping?'
+            ],
+            ko: [
+                '사테 굽는 냄새 진짜 좋다...',
+                '오늘 RM50으로 버틸 수 있을까?',
+                '옥수수 음료 마실까, 반둥 마실까?',
+                '오, 바삭한 아팜 발릭이다!',
+                '오늘 밤 야시장 활기 넘치네!',
+                '람리 버거 하나 포장할까...',
+                '10년 전엔 RM50이면 양손 가득이었는데!',
+                '저 앞 노점도 구경해 볼까?',
+                '불향 냄새가 장난 아니야!'
+            ]
+        },
+        ramadhan: {
+            original: [
+                'Fuh, dugaan puasa tengok ni...',
+                'Beli untuk berbuka nanti!',
+                'Ayam Percik ni nampak padu!',
+                'RM50 cukup tak untuk semua?',
+                'Nak tapau Murtabak & Kuih!',
+                'Sabar, sikit lagi nak azan!',
+                'Air Katira sejuk sedapnya...',
+                'Jangan membazir, beli ikut perlu!',
+                'Bau Lemang & Rendang wangi!'
+            ],
+            ms: [
+                'Fuh, menguji kesabaran puasa...',
+                'Beli lauk berbuka puasa nanti!',
+                'Ayam Percik ini nampak menyelerakan!',
+                'Cukupkah bajet RM50 hari ini?',
+                'Nak bungkus Murtabak dan kuih!',
+                'Sabar, hampir waktu berbuka!',
+                'Air Katira sejuk memang nikmat...',
+                'Berjimat, jangan membazir!'
+            ],
+            en: [
+                'Testing my fasting willpower here...',
+                'Picking up dinner for Iftar!',
+                'That Ayam Percik looks incredible!',
+                'Stretching RM50 for the whole meal...',
+                'Gotta grab Murtabak & Kuih!',
+                'Almost time for Maghrib!',
+                'Ice-cold Air Katira sounds heavenly...',
+                'Buy only what we can finish!'
+            ],
+            ko: [
+                '단식 중이라 다 맛있어 보여...',
+                '오늘 이프타르 저녁 골라야지!',
+                '아얌 페르칙 진짜 맛있겠다!',
+                'RM50 예산으로 충분할까?',
+                '무르타박이랑 전통 쿠이 포장해야지!',
+                '곧 해 질 시간이다!',
+                '시원한 아이르 카티라 먹고 싶다...',
+                '남기지 않게 딱 먹을 만큼만!'
+            ]
+        }
+    };
+
+    let lastPlayerPhraseIdx = -1;
+
+    function triggerPlayerRandomChat() {
+        if (!playerChat || !marketHud) return;
+        // Only speak when user is inside the market road & no action toast or modal is blocking
+        const inMarketNow = marketHud.classList.contains('visible');
+        const toastShowing = playerToast && playerToast.classList.contains('show');
+        const modalOpen = modalBackdrop && !modalBackdrop.hidden;
+
+        if (!inMarketNow || toastShowing || modalOpen) return;
+
+        const modePack = PLAYER_CHAT_PHRASES[currentMarket] || PLAYER_CHAT_PHRASES.pasar;
+        const list = modePack[currentLang] || modePack.original;
+        if (!list || !list.length) return;
+
+        let idx = Math.floor(Math.random() * list.length);
+        if (idx === lastPlayerPhraseIdx && list.length > 1) {
+            idx = (idx + 1) % list.length;
+        }
+        lastPlayerPhraseIdx = idx;
+
+        playerChat.textContent = list[idx];
+        playerChat.classList.add('visible');
+
+        clearTimeout(playerChatHideTimer);
+        playerChatHideTimer = setTimeout(() => {
+            playerChat.classList.remove('visible');
+        }, 3100);
+    }
+
+    function schedulePlayerChatter() {
+        const nextDelay = 4200 + Math.floor(Math.random() * 3400);
+        setTimeout(() => {
+            triggerPlayerRandomChat();
+            schedulePlayerChatter();
+        }, nextDelay);
+    }
+
+    // Trigger first thought soon after entering the market, then keep chatting randomly
+    setTimeout(triggerPlayerRandomChat, 2400);
+    schedulePlayerChatter();
+
+    // ==========================================
+    // 12. INTERACTIVE STACKED CARD CAROUSEL ("WHY CHEAPER 10 YEARS AGO?")
+    // ==========================================
+    const whyDeck = document.getElementById('why-deck');
+    const whyCards = whyDeck ? Array.from(whyDeck.querySelectorAll('.why-card')) : [];
+    const whyTabs = Array.from(document.querySelectorAll('.why-tab'));
+    const whyPrevBtn = document.getElementById('why-prev');
+    const whyNextBtn = document.getElementById('why-next');
+    const whyCounterEl = document.getElementById('why-counter');
+
+    if (whyDeck && whyCards.length > 0) {
+        let activeWhyIdx = 0;
+        const totalWhy = whyCards.length;
+
+        function renderWhyDeck() {
+            whyCards.forEach((card, i) => {
+                card.classList.remove('is-active', 'is-next', 'is-back', 'is-far');
+                const offset = (i - activeWhyIdx + totalWhy) % totalWhy;
+                if (offset === 0) card.classList.add('is-active');
+                else if (offset === 1) card.classList.add('is-next');
+                else if (offset === 2) card.classList.add('is-back');
+                else card.classList.add('is-far');
+            });
+
+            whyTabs.forEach((tab, i) => {
+                const isSel = i === activeWhyIdx;
+                tab.classList.toggle('active', isSel);
+                tab.setAttribute('aria-selected', String(isSel));
+            });
+
+            if (whyCounterEl) {
+                whyCounterEl.textContent = `0${activeWhyIdx + 1} / 0${totalWhy}`;
+            }
+        }
+
+        function goWhySlide(nextIndex) {
+            activeWhyIdx = (nextIndex + totalWhy) % totalWhy;
+            renderWhyDeck();
+        }
+
+        if (whyPrevBtn) {
+            whyPrevBtn.addEventListener('click', () => goWhySlide(activeWhyIdx - 1));
+        }
+        if (whyNextBtn) {
+            whyNextBtn.addEventListener('click', () => goWhySlide(activeWhyIdx + 1));
+        }
+
+        whyTabs.forEach((tab) => {
+            tab.addEventListener('click', () => {
+                const idx = parseInt(tab.dataset.slide, 10);
+                if (!Number.isNaN(idx)) goWhySlide(idx);
+            });
+        });
+
+        whyCards.forEach((card) => {
+            card.addEventListener('click', () => {
+                const idx = parseInt(card.dataset.index, 10);
+                if (idx === activeWhyIdx) {
+                    goWhySlide(activeWhyIdx + 1);
+                } else if (!Number.isNaN(idx)) {
+                    goWhySlide(idx);
+                }
+            });
+        });
+
+        // Touch swipe support for mobile/trackpad
+        let swipeStartX = 0;
+        whyDeck.addEventListener('touchstart', (e) => {
+            swipeStartX = e.changedTouches[0].clientX;
+        }, { passive: true });
+
+        whyDeck.addEventListener('touchend', (e) => {
+            const deltaX = e.changedTouches[0].clientX - swipeStartX;
+            if (Math.abs(deltaX) > 40) {
+                goWhySlide(deltaX < 0 ? activeWhyIdx + 1 : activeWhyIdx - 1);
+            }
+        }, { passive: true });
+
+        renderWhyDeck();
+    }
 });
