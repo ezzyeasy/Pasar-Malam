@@ -306,69 +306,81 @@
         </div>
     </main>
 
-    <!-- End of Market: Price Comparison (Today vs 10 Years Ago — Pixel Boxes, No Repetitive AI Eyebrows) -->
+    <!-- End of Market: Price Comparison (Asymmetric Hawker-Slip + Ledger Layout) -->
     <section class="comparison-section" id="price-comparison" aria-labelledby="comparison-heading">
         <div class="comparison-container">
             <div class="comparison-header reveal-el">
-                <h2 class="comparison-title" id="comparison-heading" data-i18n="compTitle">RM50 Today vs. 10 Years Ago</h2>
+                <div class="comparison-title-group">
+                    <h2 class="comparison-title" id="comparison-heading" data-i18n="compTitle">RM50 Today vs. 10 Years Ago</h2>
+                    <span class="comparison-chalk-line" aria-hidden="true"></span>
+                </div>
                 <div class="pixel-tag comparison-mode-badge" id="comparison-mode-badge"></div>
             </div>
 
-            <!-- Animated Side-by-Side Pixel Summary Cards -->
-            <div class="comparison-cards">
-                <article class="pixel-panel compare-card compare-past reveal-el" style="--delay: 0.06s;">
-                    <div class="compare-year-tag" data-i18n="compTagPast">2016 • 10 YEARS AGO</div>
-                    <div class="compare-amount" id="compare-past-total">RM0.00</div>
-                    <p class="compare-sub" id="compare-past-note">Estimated 10%–30% lower per item</p>
-                    <div class="compare-bar-track">
-                        <div class="compare-bar-fill past-fill" id="compare-past-bar" style="width: 0%;"></div>
+            <!-- Asymmetric Two-Column Board: Staggered 2016/2026 Slips on Left + Hawker Ledger on Right -->
+            <div class="comparison-board">
+                <div class="comparison-left-col">
+                    <div class="comparison-cards">
+                        <article class="pixel-panel compare-card compare-past reveal-el" style="--delay: 0.06s;">
+                            <span class="compare-tape" aria-hidden="true"></span>
+                            <div class="compare-year-tag" data-i18n="compTagPast">2016 • 10 YEARS AGO</div>
+                            <div class="compare-amount" id="compare-past-total">RM0.00</div>
+                            <p class="compare-sub" id="compare-past-note">Estimated 10%–30% lower per item</p>
+                            <div class="compare-bar-track">
+                                <div class="compare-bar-fill past-fill" id="compare-past-bar" style="width: 0%;"></div>
+                            </div>
+                            <div class="compare-balance" id="compare-past-balance">Baki dari RM50: RM50.00</div>
+                        </article>
+
+                        <div class="pixel-btn compare-vs-badge reveal-el" style="--delay: 0.14s;" aria-hidden="true">VS</div>
+
+                        <article class="pixel-panel compare-card compare-now reveal-el" style="--delay: 0.2s;">
+                            <span class="compare-pin" aria-hidden="true"></span>
+                            <div class="compare-year-tag" data-i18n="compTagNow">2026 • TODAY</div>
+                            <div class="compare-amount" id="compare-now-total">RM0.00</div>
+                            <p class="compare-sub" id="compare-now-note" data-i18n="compNowSub">Current street price</p>
+                            <div class="compare-bar-track">
+                                <div class="compare-bar-fill now-fill" id="compare-now-bar" style="width: 0%;"></div>
+                            </div>
+                            <div class="compare-balance" id="compare-now-balance">Baki dari RM50: RM50.00</div>
+                        </article>
                     </div>
-                    <div class="compare-balance" id="compare-past-balance">Baki dari RM50: RM50.00</div>
-                </article>
 
-                <div class="pixel-btn compare-vs-badge reveal-el" style="--delay: 0.14s;" aria-hidden="true">VS</div>
+                    <!-- Purchasing Power Savings Callout (Tucked like a hand-scribbled note) -->
+                    <div class="pixel-panel savings-banner reveal-el" style="--delay: 0.26s;" id="savings-banner"></div>
+                </div>
 
-                <article class="pixel-panel compare-card compare-now reveal-el" style="--delay: 0.2s;">
-                    <div class="compare-year-tag" data-i18n="compTagNow">2026 • TODAY</div>
-                    <div class="compare-amount" id="compare-now-total">RM0.00</div>
-                    <p class="compare-sub" id="compare-now-note" data-i18n="compNowSub">Current street price</p>
-                    <div class="compare-bar-track">
-                        <div class="compare-bar-fill now-fill" id="compare-now-bar" style="width: 0%;"></div>
+                <!-- Right Column: Offset Hawker Ledger Breakdown -->
+                <div class="comparison-right-col">
+                    <div class="pixel-panel breakdown-card reveal-el" style="--delay: 0.16s;">
+                        <span class="ledger-clip" aria-hidden="true"></span>
+                        <div class="breakdown-header">
+                            <h3 data-i18n="compTableTitle">Item-by-Item Price Comparison</h3>
+                            <span class="breakdown-hint" id="breakdown-hint">Based on your RM50 basket</span>
+                        </div>
+                        <div class="breakdown-table-wrap">
+                            <table class="breakdown-table">
+                                <thead>
+                                    <tr>
+                                        <th data-i18n="compThItem">Item &amp; Flavour</th>
+                                        <th data-i18n="compThQty">Qty</th>
+                                        <th data-i18n="compThPast">2016 Est.</th>
+                                        <th data-i18n="compThNow">Today (2026)</th>
+                                        <th data-i18n="compThDiff">Difference</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="comparison-table-body"></tbody>
+                            </table>
+                        </div>
+                        <div class="breakdown-actions">
+                            <button type="button" class="pixel-btn compare-action-btn primary" id="open-receipt-from-compare" data-i18n="compBtnReceipt">
+                                🧾 View Old-School Receipt
+                            </button>
+                            <a href="#section-1" class="pixel-btn compare-action-btn secondary" data-i18n="compBtnBack">
+                                ↑ Walk Back Into Market
+                            </a>
+                        </div>
                     </div>
-                    <div class="compare-balance" id="compare-now-balance">Baki dari RM50: RM50.00</div>
-                </article>
-            </div>
-
-            <!-- Purchasing Power Savings Callout -->
-            <div class="pixel-panel savings-banner reveal-el" id="savings-banner"></div>
-
-            <!-- Itemized 2016 vs 2026 Breakdown -->
-            <div class="pixel-panel breakdown-card reveal-el">
-                <div class="breakdown-header">
-                    <h3 data-i18n="compTableTitle">Item-by-Item Price Comparison</h3>
-                    <span class="breakdown-hint" id="breakdown-hint">Based on your RM50 basket</span>
-                </div>
-                <div class="breakdown-table-wrap">
-                    <table class="breakdown-table">
-                        <thead>
-                            <tr>
-                                <th data-i18n="compThItem">Item &amp; Flavour</th>
-                                <th data-i18n="compThQty">Qty</th>
-                                <th data-i18n="compThPast">2016 Est.</th>
-                                <th data-i18n="compThNow">Today (2026)</th>
-                                <th data-i18n="compThDiff">Difference</th>
-                            </tr>
-                        </thead>
-                        <tbody id="comparison-table-body"></tbody>
-                    </table>
-                </div>
-                <div class="breakdown-actions">
-                    <button type="button" class="pixel-btn compare-action-btn primary" id="open-receipt-from-compare" data-i18n="compBtnReceipt">
-                        🧾 View Old-School Receipt
-                    </button>
-                    <a href="#section-1" class="pixel-btn compare-action-btn secondary" data-i18n="compBtnBack">
-                        ↑ Walk Back Into Market
-                    </a>
                 </div>
             </div>
         </div>
